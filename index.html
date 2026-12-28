@@ -7,9 +7,9 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="ABSENSI CAP" />
+  <meta name="apple-mobile-web-app-title" content="ABSENSI CAPT" />
   <link id="pwaManifestLink" rel="manifest" />
-  <title>ABSENSI CAP — Sistem Informasi Absensi PPSU Klender</title>
+  <title>ABSENSI CAPT — Sistem Informasi Absensi PPSU Klender</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -57,7 +57,7 @@
         <div class="flex items-center gap-3">
           <div class="w-11 h-11 rounded-2xl bg-blue-500/20 border border-blue-400/40 flex items-center justify-center text-2xl">🛡️</div>
           <div>
-            <h1 class="text-base font-extrabold tracking-wide">ABSENSI CAP</h1>
+            <h1 class="text-base font-extrabold tracking-wide">ABSENSI CAPT</h1>
             <p class="text-[11px] text-blue-200">PPSU Kelurahan Klender</p>
           </div>
         </div>
@@ -72,7 +72,7 @@
           <span>📝 Permintaan Perubahan</span>
           <span id="pendingBadgeSide" class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-400 text-slate-950">0</span>
         </button>
-        <button onclick="switchTab('ai')" data-nav="ai" class="side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">✨ CAP AI & Laporan</button>
+        <button onclick="switchTab('ai')" data-nav="ai" class="side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">✨ CAPT AI & Laporan</button>
         <button onclick="switchTab('upload')" data-nav="upload" class="side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">☁️ Drive & Upload X105</button>
       </nav>
 
@@ -484,9 +484,9 @@
       document.getElementById(`tab-${tab}`).classList.remove('hidden');
       const titles = {
         beranda: 'Beranda', karyawan: 'Data Karyawan', absensi: 'Data Absensi',
-        rekap: 'Rekapitulasi', permintaan: 'Permintaan Perubahan', ai: 'CAP AI & Laporan', upload: 'Drive & Upload X105'
+        rekap: 'Rekapitulasi', permintaan: 'Permintaan Perubahan', ai: 'CAPT AI & Laporan', upload: 'Drive & Upload X105'
       };
-      document.getElementById('pageTitle').textContent = titles[tab] || 'ABSENSI CAP';
+      document.getElementById('pageTitle').textContent = titles[tab] || 'ABSENSI CAPT';
       document.querySelectorAll('.side-btn').forEach(b => {
         b.className = b.dataset.nav === tab
           ? 'side-btn w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold bg-blue-600 text-white shadow'
@@ -651,7 +651,7 @@
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Absensi');
-      XLSX.writeFile(wb, 'ABSENSI_CAP_KLENDER.xlsx');
+      XLSX.writeFile(wb, 'ABSENSI_CAPT_KLENDER.xlsx');
       showToast('File Excel berhasil diunduh!', '📥');
     }
 
@@ -685,7 +685,7 @@
     }
 
     function initManifest() {
-      const manifest = { name: 'ABSENSI CAP', short_name: 'ABSENSI CAP', display: 'standalone', background_color: '#0b2545', theme_color: '#0b2545' };
+      const manifest = { name: 'ABSENSI CAPT', short_name: 'ABSENSI CAPT', display: 'standalone', background_color: '#0b2545', theme_color: '#0b2545' };
       const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
       document.getElementById('pwaManifestLink').href = URL.createObjectURL(blob);
     }
