@@ -313,11 +313,12 @@
 
   <!-- Bottom Nav (Mobile) -->
   <nav id="mobileBottomNav" class="lg:hidden mob-nav-fixed bg-cap-dark text-slate-300 border-t border-slate-800 px-1.5 py-2 shadow-2xl">
-    <div class="grid grid-cols-5 gap-1">
+    <div class="grid grid-cols-6 gap-1">
       <button type="button" data-nav="beranda" onclick="switchTab('beranda')" class="mob-btn flex flex-col items-center justify-center min-h-[48px] py-1.5 rounded-xl text-[10px] font-bold">🏠<span>Beranda</span></button>
       <button type="button" data-nav="karyawan" onclick="switchTab('karyawan')" class="mob-btn flex flex-col items-center justify-center min-h-[48px] py-1.5 rounded-xl text-[10px] font-bold">👥<span>PPSU</span></button>
       <button type="button" data-nav="absensi" onclick="switchTab('absensi')" class="mob-btn flex flex-col items-center justify-center min-h-[48px] py-1.5 rounded-xl text-[10px] font-bold">📅<span>Absen</span></button>
       <button type="button" data-nav="permintaan" onclick="switchTab('permintaan')" class="mob-btn flex flex-col items-center justify-center min-h-[48px] py-1.5 rounded-xl text-[10px] font-bold">📝<span>ACC</span></button>
+      <button type="button" data-nav="ai" onclick="switchTab('ai')" class="mob-btn flex flex-col items-center justify-center min-h-[48px] py-1.5 rounded-xl text-[10px] font-bold">✨<span>AI</span></button>
       <button type="button" data-nav="upload" onclick="switchTab('upload')" class="mob-btn flex flex-col items-center justify-center min-h-[48px] py-1.5 rounded-xl text-[10px] font-bold">☁️<span>Drive</span></button>
     </div>
   </nav>
@@ -435,16 +436,38 @@
           const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
           const sheetName = wb.SheetNames.find(n => /absen/i.test(n)) || wb.SheetNames[0];
           const json = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: '' });
-          const mapped = json.map((r, idx) => ({
-            id: idx + 1,
-            nama: String(r.Nama || r.nama || r.nama_karyawan || '').trim().toUpperCase(),
-            tanggal: String(r.Tanggal || r.tanggal || '').slice(0, 10),
-            tim: String(r.Tim || r.tim_shift || r.Shift || 'UMUM').trim(),
-            masuk: String(r.Masuk || r.scan_masuk || r['Scan Masuk'] || '').trim(),
-            pulang: String(r.Pulang || r.scan_pulang || r['Scan Pulang'] || '').trim(),
-            status: String(r.Status || r.status || 'HADIR').trim().toUpperCase(),
-            catatan: ''
-          })).filter(r => r.nama && ALLOWED_SET.has(r.nama));
+          const pick = (row, keys) => {
+            for (const k of keys) {
+              if (row[k] !== undefined && String(row[k]).trim() !== '') return row[k];
+            }
+            return '';
+          };
+          const normalizeDate = (val) => {
+            if (typeof val === 'number' && XLSX.SSF?.parse_date_code) {
+              const d = XLSX.SSF.parse_date_code(val);
+              if (d?.y && d?.m && d?.d) {
+                return `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`;
+              }
+            }
+            return String(val || '').trim().slice(0, 10);
+          };
+          const mapped = json.map((r, idx) => {
+            const nama = String(pick(r, ['Nama', 'nama', 'nama_karyawan', 'NAMA', 'Name'])).trim().toUpperCase();
+            const masuk = String(pick(r, ['Masuk', 'scan_masuk', 'Scan Masuk', 'Jam Masuk', 'In'])).trim();
+            const pulang = String(pick(r, ['Pulang', 'scan_pulang', 'Scan Pulang', 'Jam Pulang', 'Out'])).trim();
+            const rawStatus = String(pick(r, ['Status', 'status', 'Keterangan', 'Pengecualian'])).trim().toUpperCase();
+            const status = rawStatus || (!masuk && !pulang ? 'ALPHA' : 'HADIR');
+            return {
+              id: idx + 1,
+              nama,
+              tanggal: normalizeDate(pick(r, ['Tanggal', 'tanggal', 'Date', 'Tgl'])),
+              tim: String(pick(r, ['Tim', 'tim_shift', 'Shift', 'Departemen', 'Dept']) || 'UMUM').trim(),
+              masuk,
+              pulang,
+              status,
+              catatan: ''
+            };
+          }).filter(r => r.nama && ALLOWED_SET.has(r.nama));
 
           if (!mapped.length) {
             showToast('Tidak ada nama yang cocok dengan 104 PPSU / 5 Koordinator.', '⚠️', true);
