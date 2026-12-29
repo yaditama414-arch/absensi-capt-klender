@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -8,7 +9,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="ABSENSI CAPT" />
-  <link id="pwaManifestLink" rel="manifest" />
+  <link rel="manifest" href="./manifest.json" />
   <title>ABSENSI CAPT — Sistem Informasi Absensi PPSU Klender</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -275,6 +276,20 @@
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
+                <h3 class="text-base font-extrabold text-cap-dark">CAPT AI Adaptif (Belajar dari Koreksi & Riwayat)</h3>
+                <p id="aiMemoryStats" class="text-xs text-slate-500">0 koreksi tersimpan • Ambang telat: 07:05</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="trainFromHistory()" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-500">🧠 Latih dari Riwayat</button>
+                <button type="button" onclick="resetAiMemory()" class="px-3 py-1.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold hover:bg-slate-300">Reset Memori</button>
+              </div>
+            </div>
+            <div id="aiInsightsList" class="space-y-2 text-xs"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
                 <h3 class="text-base font-extrabold text-cap-dark">Generator Laporan WhatsApp (Otomatis)</h3>
                 <p id="aiAutoStatus" class="text-xs text-slate-500">Rangkuman harian dibuat otomatis saat data masuk/berubah.</p>
               </div>
@@ -358,6 +373,7 @@
   <script>
     const MAX_PPSU_KLENDER = 104;
     const STORAGE_KEY = 'absensi_cap_klender_v1';
+    const AI_MEMORY_KEY = 'absensi_cap_ai_memory_v1';
     const DRIVE_KEY = 'absensi_cap_drive_url_v1';
 
     const MASTER_KOORDINATOR = [
@@ -389,7 +405,13 @@
       rows: [],
       approvals: [],
       activeTab: 'beranda',
-      editingId: null
+      editingId: null,
+      aiMemory: {
+        lateThresholdMin: 7 * 60 + 5, // 07:05 default adaptif
+        corrections: {}, // { "NAMA|FROM->TO": count }
+        teamBaselines: {}, // { "TIM": count }
+        trainedCount: 0
+      }
     };
 
     function showToast(msg, icon = '✅', isErr = false) {
@@ -406,11 +428,19 @@
     }
 
     function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ rows: state.rows, approvals: state.approvals })); } catch (e) {}
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ rows: state.rows, approvals: state.approvals }));
+        localStorage.setItem(AI_MEMORY_KEY, JSON.stringify(state.aiMemory));
+      } catch (e) {}
     }
 
     function loadState() {
       try {
+        const memRaw = localStorage.getItem(AI_MEMORY_KEY);
+        if (memRaw) {
+          const parsedMem = JSON.parse(memRaw);
+          state.aiMemory = { ...state.aiMemory, ...parsedMem };
+        }
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
@@ -420,6 +450,105 @@
         }
       } catch (e) {}
       return false;
+    }
+
+    function parseMinutes(hhmm) {
+      const m = String(hhmm || '').trim().match(/^(\d{1,2})[:.](\d{2})/);
+      if (!m) return null;
+      return Number(m[1]) * 60 + Number(m[2]);
+    }
+
+    function formatMinutes(min) {
+      const h = Math.floor(min / 60);
+      const m = Math.round(min % 60);
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function recordCorrection(nama, fromStatus, toStatus) {
+      if (!nama || !toStatus || fromStatus === toStatus) return;
+      const key = `${nama}|${fromStatus || 'NONE'}->${toStatus}`;
+      state.aiMemory.corrections[key] = (state.aiMemory.corrections[key] || 0) + 1;
+      state.aiMemory.trainedCount = (state.aiMemory.trainedCount || 0) + 1;
+    }
+
+    function trainFromHistory(notify = false) {
+      const masukMins = state.rows
+        .filter(r => ['HADIR', 'TELAT'].includes(r.status))
+        .map(r => parseMinutes(r.masuk))
+        .filter(v => v !== null && v >= 5 * 60 && v <= 10 * 60);
+
+      if (masukMins.length >= 5) {
+        const avg = masukMins.reduce((a, b) => a + b, 0) / masukMins.length;
+        state.aiMemory.lateThresholdMin = Math.max(6 * 60 + 45, Math.min(8 * 60, Math.round(avg + 10)));
+      }
+
+      const teamCounts = {};
+      state.rows.forEach(r => {
+        const t = r.tim || 'UMUM';
+        teamCounts[t] = (teamCounts[t] || 0) + 1;
+      });
+      state.aiMemory.teamBaselines = teamCounts;
+      state.aiMemory.trainedCount = (state.aiMemory.trainedCount || 0) + 1;
+      saveState();
+      renderAiInsights();
+      if (notify) showToast(`AI dilatih ulang! Ambang telat: ${formatMinutes(state.aiMemory.lateThresholdMin)}`, '🧠');
+    }
+
+    function resetAiMemory() {
+      state.aiMemory = {
+        lateThresholdMin: 7 * 60 + 5,
+        corrections: {},
+        teamBaselines: {},
+        trainedCount: 0
+      };
+      saveState();
+      renderAiInsights();
+      showToast('Memori adaptif AI direset ke bawaan.', '🧹');
+    }
+
+    function computeAiInsights() {
+      const byName = {};
+      state.rows.forEach(r => {
+        if (!byName[r.nama]) byName[r.nama] = { nama: r.nama, telat: 0, bolong: 0, alpha: 0 };
+        if (r.status === 'TELAT') byName[r.nama].telat++;
+        if (r.status === 'ALPHA') byName[r.nama].alpha++;
+        if (!r.pulang && r.status !== 'ALPHA') byName[r.nama].bolong++;
+      });
+
+      const anomalies = Object.values(byName)
+        .map(p => ({ ...p, score: p.alpha * 3 + p.bolong * 2 + p.telat }))
+        .filter(p => p.score >= 3)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 5);
+
+      const topCorrections = Object.entries(state.aiMemory.corrections || {})
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3);
+
+      return { anomalies, topCorrections };
+    }
+
+    function renderAiInsights() {
+      const statsEl = document.getElementById('aiMemoryStats');
+      const listEl = document.getElementById('aiInsightsList');
+      if (!statsEl || !listEl) return;
+
+      const corrCount = Object.values(state.aiMemory.corrections || {}).reduce((a, b) => a + b, 0);
+      statsEl.textContent = `${corrCount} koreksi tersimpan • ${state.aiMemory.trainedCount || 0} sesi adaptasi • Ambang telat: ${formatMinutes(state.aiMemory.lateThresholdMin)}`;
+
+      const { anomalies, topCorrections } = computeAiInsights();
+      const items = [];
+
+      if (topCorrections.length) {
+        items.push(`<div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-950"><b>Pola Koreksi Terpelajar:</b> ${topCorrections.map(([k, v]) => `${k} (${v}x)`).join(', ')}</div>`);
+      }
+      if (anomalies.length) {
+        items.push(`<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950"><b>Anomali Berulang:</b> ${anomalies.map(a => `${a.nama} [A:${a.alpha}, B:${a.bolong}, T:${a.telat}]`).join(' • ')}</div>`);
+      }
+      if (!items.length) {
+        items.push(`<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-600">Memori adaptif aktif. Setiap ACC/edit status dan upload data akan memperbarui pola secara otomatis.</div>`);
+      }
+      listEl.innerHTML = items.join('');
     }
 
     function loadSampleData() {
@@ -434,6 +563,7 @@
         status: i % 9 === 0 ? 'ALPHA' : i % 5 === 0 ? 'TELAT' : 'HADIR',
         catatan: ''
       }));
+      trainFromHistory(false);
       saveState();
       populateFilters();
       renderAll();
@@ -469,7 +599,9 @@
             const masuk = String(pick(r, ['Masuk', 'scan_masuk', 'Scan Masuk', 'Jam Masuk', 'In'])).trim();
             const pulang = String(pick(r, ['Pulang', 'scan_pulang', 'Scan Pulang', 'Jam Pulang', 'Out'])).trim();
             const rawStatus = String(pick(r, ['Status', 'status', 'Keterangan', 'Pengecualian'])).trim().toUpperCase();
-            const status = rawStatus || (!masuk && !pulang ? 'ALPHA' : 'HADIR');
+            const masukMin = parseMinutes(masuk);
+            const inferredLate = masukMin !== null && masukMin > state.aiMemory.lateThresholdMin ? 'TELAT' : 'HADIR';
+            const status = rawStatus || (!masuk && !pulang ? 'ALPHA' : inferredLate);
             return {
               id: idx + 1,
               nama,
@@ -487,6 +619,7 @@
             return;
           }
           state.rows = mapped;
+          trainFromHistory(false);
           saveState();
           populateFilters();
           renderAll();
@@ -555,6 +688,7 @@
           : 'mob-btn flex flex-col items-center justify-center min-h-[48px] py-1.5 rounded-xl text-[10px] font-bold text-slate-300';
       });
       if (tab === 'ai') {
+        renderAiInsights();
         renderDailySummaries();
         buildWAreport(false);
       }
@@ -640,6 +774,7 @@
         `).join('')
         : '<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500">Belum ada permintaan perubahan.</div>';
 
+      renderAiInsights();
       renderDailySummaries();
       buildWAreport(false);
     }
@@ -742,7 +877,7 @@
       if (state.role === 'ASSISTANT') {
         state.approvals.unshift({
           id: Date.now(), rowId: row.id, nama: row.nama, tanggal: row.tanggal,
-          requestedBy: 'Muhamad Reza Syarif', newStatus, reason, status: 'PENDING'
+          fromStatus: row.status, requestedBy: 'Muhamad Reza Syarif', newStatus, reason, status: 'PENDING'
         });
         saveState();
         renderAll();
@@ -751,12 +886,13 @@
         return;
       }
 
+      recordCorrection(row.nama, row.status, newStatus);
       row.status = newStatus;
       row.catatan = reason;
       saveState();
       renderAll();
       closeEditModal();
-      showToast('Status absensi diperbarui!', '✅');
+      showToast('Status absensi diperbarui & dipelajari AI!', '✅');
     }
 
     function decideApproval(id, decision) {
@@ -765,6 +901,8 @@
       app.status = decision;
       if (decision === 'APPROVED') {
         const row = state.rows.find(r => r.id === app.rowId);
+        const oldStatus = row ? row.status : app.fromStatus;
+        recordCorrection(app.nama, oldStatus, app.newStatus);
         if (row) {
           row.status = app.newStatus;
           row.catatan = app.reason || row.catatan;
@@ -772,7 +910,7 @@
       }
       saveState();
       renderAll();
-      showToast(decision === 'APPROVED' ? 'Pengajuan di-ACC!' : 'Pengajuan ditolak.', decision === 'APPROVED' ? '✅' : '🛑');
+      showToast(decision === 'APPROVED' ? 'Pengajuan di-ACC & dipelajari AI!' : 'Pengajuan ditolak.', decision === 'APPROVED' ? '✅' : '🛑');
     }
 
     function buildWAreport(notify = false) {
@@ -832,8 +970,8 @@
       const url = localStorage.getItem(DRIVE_KEY) || document.getElementById('driveWebhookUrl').value.trim();
       if (!url) { showToast('Isi URL Apps Script dulu.', '⚠️', true); return; }
       try {
-        await fetch(url, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ rows: state.rows, approvals: state.approvals }) });
-        showToast('Data dikirim ke Google Drive!', '☁️');
+        await fetch(url, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ rows: state.rows, approvals: state.approvals, aiMemory: state.aiMemory }) });
+        showToast('Data & memori AI dikirim ke Google Drive!', '☁️');
       } catch (e) { showToast('Gagal sinkron ke Drive.', '❌', true); }
     }
 
@@ -847,6 +985,9 @@
         if (Array.isArray(data.rows)) {
           state.rows = data.rows.filter(r => ALLOWED_SET.has(String(r.nama || '').toUpperCase()));
           state.approvals = data.approvals || [];
+          if (data.aiMemory && typeof data.aiMemory === 'object') {
+            state.aiMemory = { ...state.aiMemory, ...data.aiMemory };
+          }
           saveState(); populateFilters(); renderAll();
           showToast('Data dimuat dari Google Drive!', '⬇️');
         } else {
@@ -905,11 +1046,14 @@
       });
     }
 
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
     document.getElementById('fileInput').addEventListener('change', handleFileUpload);
     ['searchInput', 'shiftFilter', 'dateFilter'].forEach(id => document.getElementById(id).addEventListener('input', renderAll));
 
     window.addEventListener('DOMContentLoaded', () => {
-      initManifest();
       bindMobileBottomNav();
       document.getElementById('driveWebhookUrl').value = localStorage.getItem(DRIVE_KEY) || '';
       if (!loadState() || !state.rows.length) loadSampleData();
