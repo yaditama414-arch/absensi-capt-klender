@@ -318,7 +318,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 class="text-base font-extrabold text-cap-dark">🎙️ CAPT AI Voice Note Command</h3>
-                <p id="voiceStatusText" class="text-xs text-slate-500">Contoh: "Coba lihat absen Yoga" atau "tolong cek absen yoga/reza jika telat masukkan jam ke 07.21"</p>
+                <p id="voiceStatusText" class="text-xs text-slate-500">Siap menerima perintah suara atau teks.</p>
               </div>
               <div class="flex items-center gap-2">
                 <button type="button" id="voiceRecordBtn" onclick="toggleVoiceRecording()" class="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-500">🎤 Rekam Voice Note</button>
@@ -867,7 +867,7 @@
         return;
       }
       if (!parsed.matchedNames.length) {
-        showToast('Nama karyawan tidak cocok di master (contoh: yoga / reza).', '⚠️', true);
+        showToast('Nama karyawan tidak cocok di master.', '⚠️', true);
         return;
       }
 
@@ -901,7 +901,7 @@
         return;
       }
       if (!parsed.targetTime) {
-        showToast('Format jam belum terbaca (contoh: 07.21 atau 07:21).', '⚠️', true);
+        showToast('Format jam belum terbaca.', '⚠️', true);
         return;
       }
 
@@ -1544,179 +1544,4 @@
           row.catatan = app.reason || row.catatan;
         }
       }
-      appendAuditLog({ action: decision === 'APPROVED' ? 'ACC_ADMIN' : 'TOLAK_ADMIN', nama: app.nama, tanggal: app.tanggal, fromStatus: oldStatus, toStatus: app.newStatus, actor: 'Yoga Aditama (Admin)', reason: app.reason || `Pengajuan dari ${app.requestedBy}` });
-      saveState(); renderAll();
-      showToast(decision === 'APPROVED' ? 'Pengajuan di-ACC & dicatat di Audit Log!' : 'Pengajuan ditolak.', decision === 'APPROVED' ? '✅' : '🛑');
-    }
-
-    function buildWAreport(notify = false) {
-      const box = document.getElementById('waReportBox');
-      if (!box) return;
-      const summaries = computeDailySummaries();
-      const selectedDate = document.getElementById('dateFilter')?.value;
-      const target = summaries.find(s => s.tanggal === selectedDate) || summaries[0];
-      if (!target) { box.value = ''; return; }
-      const scope = document.getElementById('waReportScope')?.value || 'ALL';
-      const rowsForDay = state.rows.filter(r => (r.tanggal || 'Tanpa Tanggal') === target.tanggal);
-
-      if (scope === 'ANOMALY') {
-        const alphaList = rowsForDay.filter(r => r.status === 'ALPHA').map(r => r.nama);
-        const kosongList = rowsForDay.filter(r => evaluateAttendance(r).isKosong && r.status !== 'ALPHA').map(r => r.nama);
-        const telatList = rowsForDay.filter(r => r.status === 'TELAT').map(r => r.nama);
-        box.value = `*TINDAK LANJUT ABSENSI PPSU KLENDER*\nTanggal: ${target.tanggal}\n\n❌ *ALPHA (${alphaList.length})*:\n${alphaList.length ? alphaList.map((n, i) => `${i + 1}. ${n}`).join('\n') : '- Nihil'}\n\n⚠️ *KOSONG / LUPA PULANG (${kosongList.length})*:\n${kosongList.length ? kosongList.map((n, i) => `${i + 1}. ${n}`).join('\n') : '- Nihil'}\n\n🕒 *TERLAMBAT (${telatList.length})*:\n${telatList.length ? telatList.map((n, i) => `${i + 1}. ${n}`).join('\n') : '- Nihil'}\n\nAdmin: Yoga Aditama`;
-        if (notify) showToast('Laporan anomali diperbarui!', '🚨');
-        return;
-      }
-
-      const filteredDay = scope === 'ALL' ? rowsForDay : rowsForDay.filter(r => getShiftRule(r.tim, r.tanggal).category === scope);
-      let hadir = 0, telat = 0, kosong = 0, alpha = 0, izin = 0;
-      filteredDay.forEach(r => {
-        const ev = evaluateAttendance(r);
-        if (r.status === 'HADIR') hadir++;
-        else if (r.status === 'TELAT') { hadir++; telat++; }
-        else if (r.status === 'ALPHA') alpha++;
-        else if (['SAKIT', 'IZIN', 'CUTI'].includes(r.status)) izin++;
-        if (ev.isKosong && r.status !== 'ALPHA') kosong++;
-      });
-      const alphaNames = filteredDay.filter(r => r.status === 'ALPHA').map(r => r.nama).slice(0, 10);
-      const telatNames = filteredDay.filter(r => r.status === 'TELAT').map(r => r.nama).slice(0, 10);
-      box.value = `*LAPORAN HARIAN ABSENSI PPSU KLENDER*\nHari/Tanggal: ${target.tanggal}\nCakupan: ${scope === 'ALL' ? 'Semua 9 Tim' : scope}\nTotal PPSU: ${MASTER_KARYAWAN.length} (+5 Koordinator)\n\n⚡ *RANGKUMAN (0 TOLERANSI)*:\n- Tercatat: ${filteredDay.length} baris\n- Hadir: ${hadir} Orang\n- Terlambat: ${telat} Orang\n- Kosong (Lupa Pulang): ${kosong} Orang\n- Alpha: ${alpha} Orang\n- Sakit/Izin/Cuti: ${izin} Orang\n\n` + (telatNames.length ? `⚠️ *Terlambat*:\n${telatNames.map((n, i) => `${i + 1}. ${n}`).join('\n')}\n\n` : '') + (alphaNames.length ? `❌ *Alpha (Tanpa Keterangan)*:\n${alphaNames.map((n, i) => `${i + 1}. ${n}`).join('\n')}\n\n` : '') + `Petugas Admin: Yoga Aditama\nAsisten: Muhamad Reza Syarif`;
-      if (notify) showToast(`Laporan ${scope === 'ALL' ? '9 Tim' : scope} diperbarui!`, '✨');
-    }
-
-    function copyWAreport() { copyTextFallback(document.getElementById('waReportBox').value, 'Teks laporan disalin!', '📋'); }
-    function copyAnomalyQuick() { const s = document.getElementById('waReportScope'); if (s) s.value = 'ANOMALY'; buildWAreport(false); copyWAreport(); }
-
-    function exportRekapExcel() {
-      const rows = getFilteredRows();
-      const absensiSheet = rows.map(r => {
-        const ev = evaluateAttendance(r);
-        return { Nama: r.nama, Tanggal: r.tanggal, 'Tim Utama': ev.rule.category, 'Shift / Jadwal': ev.rule.label, Masuk: r.masuk, Pulang: r.pulang, Status: r.status, Catatan: r.catatan || (ev.isKosong ? 'Kosong (Lupa Absen Pulang)' : '') };
-      });
-      const scoreMap = {};
-      computeDisciplineScores().forEach(s => { scoreMap[s.nama] = s.score; });
-      const recMap = {};
-      rows.forEach(r => {
-        if (!recMap[r.nama]) recMap[r.nama] = { Nama: r.nama, Hadir: 0, Telat: 0, Kosong: 0, Alpha: 0, Izin_Sakit_Cuti: 0, Skor_Disiplin: scoreMap[r.nama] ?? 100 };
-        const m = recMap[r.nama];
-        const ev = evaluateAttendance(r);
-        if (r.status === 'HADIR') m.Hadir++;
-        else if (r.status === 'TELAT') { m.Hadir++; m.Telat++; }
-        else if (r.status === 'ALPHA') m.Alpha++;
-        else if (['SAKIT', 'IZIN', 'CUTI'].includes(r.status)) m.Izin_Sakit_Cuti++;
-        if (ev.isKosong && r.status !== 'ALPHA') m.Kosong++;
-      });
-      const teamSummary = OFFICIAL_TEAMS.map(t => {
-        const tRows = rows.filter(r => getShiftRule(r.tim, r.tanggal).category === t);
-        let hadir = 0, telat = 0, kosong = 0, alpha = 0, izin = 0;
-        tRows.forEach(r => {
-          const ev = evaluateAttendance(r);
-          if (r.status === 'HADIR') hadir++;
-          else if (r.status === 'TELAT') { hadir++; telat++; }
-          else if (r.status === 'ALPHA') alpha++;
-          else if (['SAKIT', 'IZIN', 'CUTI'].includes(r.status)) izin++;
-          if (ev.isKosong && r.status !== 'ALPHA') kosong++;
-        });
-        return { Tim: t, Total_Data: tRows.length, Hadir: hadir, Telat: telat, Kosong: kosong, Alpha: alpha, Izin_Sakit_Cuti: izin };
-      });
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(absensiSheet), 'Absensi Harian');
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(Object.values(recMap)), 'Rekap Personel');
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(teamSummary), 'Ringkasan 9 Tim');
-      XLSX.writeFile(wb, 'ABSENSI_CAPT_KLENDER_MULTI.xlsx');
-      showToast('File Excel 3-sheet berhasil diunduh!', '📥');
-    }
-
-    function saveDriveConfig() { localStorage.setItem(DRIVE_KEY, document.getElementById('driveWebhookUrl').value.trim()); showToast('URL Google Drive tersimpan!', '☁️'); }
-
-    async function syncToDrive() {
-      const url = localStorage.getItem(DRIVE_KEY) || document.getElementById('driveWebhookUrl').value.trim();
-      if (!url) { showToast('Isi URL Apps Script dulu.', '⚠️', true); return; }
-      try {
-        await fetch(url, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ rows: state.rows, approvals: state.approvals, auditLogs: state.auditLogs, aiMemory: state.aiMemory }) });
-        showToast('Data, audit log & memori AI dikirim ke Google Drive!', '☁️');
-      } catch (e) { showToast('Gagal sinkron ke Drive.', '❌', true); }
-    }
-
-    async function loadFromDrive() {
-      const url = localStorage.getItem(DRIVE_KEY) || document.getElementById('driveWebhookUrl').value.trim();
-      if (!url) { showToast('Isi URL Apps Script dulu.', '⚠️', true); return; }
-      const applyDriveData = (data) => {
-        if (!data || typeof data !== 'object') throw new Error('Respons Drive kosong.');
-        if (data.status === 'error') throw new Error(data.message || 'Error dari Apps Script.');
-        if (Array.isArray(data.rows)) {
-          state.rows = data.rows.filter(r => ALLOWED_SET.has(String(r.nama || '').toUpperCase()));
-          state.approvals = data.approvals || [];
-          state.auditLogs = Array.isArray(data.auditLogs) ? data.auditLogs : state.auditLogs;
-          if (data.aiMemory && typeof data.aiMemory === 'object') state.aiMemory = { ...state.aiMemory, ...data.aiMemory };
-          saveState(); populateFilters(); renderAll(); showToast('Data dimuat dari Google Drive!', '⬇️');
-        } else { showToast('Drive tersambung, tapi belum ada data rows.', 'ℹ️'); }
-      };
-      try {
-        const res = await fetch(url, { method: 'GET', cache: 'no-store' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const text = await res.text();
-        if (!text || text.trim().startsWith('<!DOCTYPE') || text.includes('accounts.google.com')) throw new Error('Akses Web App belum Anyone atau butuh izin.');
-        applyDriveData(JSON.parse(text));
-      } catch (fetchErr) {
-        try {
-          await new Promise((resolve, reject) => {
-            const cbName = '__captDriveCb_' + Date.now();
-            const script = document.createElement('script');
-            const timer = setTimeout(() => { cleanup(); reject(new Error('Timeout / akses Web App bukan Anyone.')); }, 9000);
-            const cleanup = () => { clearTimeout(timer); delete window[cbName]; if (script.parentNode) script.parentNode.removeChild(script); };
-            window[cbName] = (data) => { cleanup(); try { applyDriveData(data); resolve(); } catch (err) { reject(err); } };
-            const sep = url.includes('?') ? '&' : '?';
-            script.src = `${url}${sep}callback=${cbName}&_=${Date.now()}`;
-            script.onerror = () => { cleanup(); reject(new Error('Gagal memuat script Apps Script.')); };
-            document.body.appendChild(script);
-          });
-        } catch (jsonpErr) { showToast(`Gagal memuat dari Drive: ${jsonpErr.message || fetchErr.message}`, '❌', true); }
-      }
-    }
-
-    function bindMobileBottomNav() {
-      const nav = document.getElementById('mobileBottomNav');
-      if (!nav) return;
-      nav.querySelectorAll('.mob-btn').forEach(btn => {
-        const navKey = btn.dataset.nav;
-        btn.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); switchTab(navKey); });
-      });
-    }
-
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js')
-          .then(registration => {
-            registration.addEventListener('updatefound', () => {
-              const installingWorker = registration.installing;
-              if (installingWorker) {
-                installingWorker.addEventListener('statechange', () => {
-                  if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                    showToast('Update jam & shift baru aktif! Segera muat ulang.', '✨');
-                  }
-                });
-              }
-            });
-          })
-          .catch(() => {});
-      });
-    }
-
-    document.getElementById('fileInput').addEventListener('change', handleFileUpload);
-    document.getElementById('restoreJsonInput').addEventListener('change', handleRestoreJson);
-    ['searchInput', 'shiftFilter', 'dateFilter'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.addEventListener('input', renderAll);
-    });
-
-    window.addEventListener('DOMContentLoaded', () => {
-      bindMobileBottomNav();
-      document.getElementById('driveWebhookUrl').value = localStorage.getItem(DRIVE_KEY) || '';
-      if (!loadState() || !state.rows.length) loadSampleData();
-      else { populateFilters(); renderAll(); }
-      switchTab('beranda');
-    });
-  </script>
-</body>
-</html>
+      appendAuditLog({ action: decision === 'APPROVED' ? 'ACC_ADMIN' : 'TOLAK_ADMIN', nama: app.nama, tanggal: app.tanggal,
