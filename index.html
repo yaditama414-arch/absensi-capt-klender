@@ -1,4 +1,3 @@
-
 <!DOCTYPE html><html lang="id">
 <head>
   <meta charset="UTF-8" />
@@ -8,7 +7,14 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="ABSENSI CAPT" />
+  
+  <!-- PWA Manifest & Icons -->
   <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="512x512" href="./icon-512.png" />
+
   <title>ABSENSI CAPT — Sistem Informasi Absensi PPSU Klender</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -389,7 +395,7 @@
       'ANDRIAS','ANITA ROSADI','ARIFIN','ASENIH','ASYROF IHTISABAN','BAKAR','BAMBANG SAMBUDI','DENI KURNIAWAN','DIAN PUSPITA SARI','DJAMILAH',
       'DWI SULISTYO','EDO PUJI PANGESTU','ELRICA INDRIARIESYA','ERNI SETYOWATI','FATMAWATI','FIRMANSYAH','GESANG KRIYONO','GIVALDI MUHAMMAD RAVENZA','HARIS HIDAYAT','HARTATIK',
       'ILHAM ALI','INDAH PERMATA SARI','IPAH YULIYANTI','IQRO M. NABIL  AL HARIR','IRVAN','IRWANSYAH','IWAN','IWAN KURNIAWAN','KARLINA','LATIF FEBRI',
-      'LUSI SUSANA','MARZUKI','MOCHAMAD IMAM BAHTERA','MOH ZAINI','MOHAMAD SARIFUDIN','MUCHAMMAD HARIES','MUHAMAD FADILAH','MUHAMAD FADLY','MUHAMAD SLAMET','MUHAMMAD KAMALUDIN M .',
+      'LUSI SUSANA','MARZUKI','MOCHAMAD IMAM BAHTERA','MOH ZAINI','MOHAMAD SARIFUDIN','MUCHAMMAD HARIES','MUHAMAD FADILAH','MUHAMAD FADLY','MUHAMAD SLAMET','MUHAMBAR S.',
       'MUHAMMAD REZA SYARIF','MUHAMMAD YUDHA PUTRA','MUHIYA','MUKSIN ALATAS','NANANG SAPUTRA','NUR PRIYANTO','OKI ZT','PANJI','RASIWAN','RIO PURWANTO',
       'RISKY SANDY SAPUTRA','RIVALDI PRATAMA PUTRA','RIZKI ANDIKA SAPUTRA','ROCHMAN','ROHIMI','RULLY ADITYA','SARIP HIDAYAT TULLOH','SARMILIH','SETYANINGSIH','SITI EFIANA JAYANTI',
       'SITI MUTIAH','SUCI SUGIANTI','SUKRON RM','SUMARDI','SUMAUDI','SUNGEDI','SUPARDI','SUPRIYANTO','SURI DEWI UTAMI','SUTRISNO',
@@ -1025,12 +1031,6 @@
       }
     }
 
-    function initManifest() {
-      const manifest = { name: 'ABSENSI CAPT', short_name: 'ABSENSI CAPT', display: 'standalone', background_color: '#0b2545', theme_color: '#0b2545' };
-      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-      document.getElementById('pwaManifestLink').href = URL.createObjectURL(blob);
-    }
-
     function bindMobileBottomNav() {
       const nav = document.getElementById('mobileBottomNav');
       if (!nav) return;
@@ -1045,8 +1045,27 @@
       });
     }
 
+    // Registrasi Service Worker PWA dengan pengecekan update
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .then(registration => {
+            console.log('PWA Service Worker terdaftar dengan sukses:', registration.scope);
+            registration.addEventListener('updatefound', () => {
+              const installingWorker = registration.installing;
+              if (installingWorker) {
+                installingWorker.addEventListener('statechange', () => {
+                  if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                    showToast('Ada update aplikasi baru! Muat ulang halaman.', '✨');
+                  }
+                });
+              }
+            });
+          })
+          .catch(error => {
+            console.error('Gagal mendaftarkan Service Worker:', error);
+          });
+      });
     }
 
     document.getElementById('fileInput').addEventListener('change', handleFileUpload);
@@ -1062,4 +1081,3 @@
   </script>
 </body>
 </html>
-```
