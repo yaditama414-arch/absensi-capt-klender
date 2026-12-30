@@ -89,15 +89,15 @@
 
       <nav class="flex-1 p-3 space-y-1">
         <button type="button" onclick="switchTab('beranda')" data-nav="beranda" class="side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">🏠 Beranda</button>
-        <button type="button" onclick="switchTab('karyawan')" data-nav="karyawan" class="side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">👥 Data Karyawan</button>
-        <button type="button" onclick="switchTab('absensi')" data-nav="absensi" class="side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">📅 Data Absensi</button>
-        <button type="button" onclick="switchTab('rekap')" data-nav="rekap" class="side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">📊 Rekapitulasi</button>
-        <button type="button" onclick="switchTab('permintaan')" data-nav="permintaan" class="side-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
+        <button type="button" onclick="switchTab('karyawan')" data-nav="karyawan" data-nav-restricted="1" class="side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">👥 Data Karyawan</button>
+        <button type="button" onclick="switchTab('absensi')" data-nav="absensi" data-nav-restricted="1" class="side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">📅 Data Absensi</button>
+        <button type="button" onclick="switchTab('rekap')" data-nav="rekap" data-nav-restricted="1" class="side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">📊 Rekapitulasi</button>
+        <button type="button" onclick="switchTab('permintaan')" data-nav="permintaan" data-nav-restricted="1" class="side-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
           <span>📝 Permintaan Perubahan</span>
           <span id="pendingBadgeSide" class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-400 text-slate-950">0</span>
         </button>
-        <button type="button" onclick="switchTab('ai')" data-nav="ai" class="side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">✨ CAPT AI & Laporan</button>
-        <button type="button" onclick="switchTab('upload')" data-nav="upload" class="side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">☁️ Drive & Upload X105</button>
+        <button type="button" onclick="switchTab('ai')" data-nav="ai" data-nav-restricted="1" class="side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">✨ CAPT AI & Laporan</button>
+        <button type="button" onclick="switchTab('upload')" data-nav="upload" data-nav-restricted="1" class="side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">☁️ Drive & Upload X105</button>
       </nav>
 
       <div class="p-4 border-t border-white/10 text-xs text-blue-200 space-y-2">
@@ -107,7 +107,7 @@
           <select id="roleSelect" onchange="changeRole(this.value)" class="mt-2 w-full bg-[#0b2545] border border-white/20 rounded-lg px-2 py-1.5 text-xs text-white font-semibold">
             <option value="ADMIN">Role: Yoga Aditama (Admin)</option>
             <option value="ASSISTANT">Role: Reza (Asisten - Ajukan Edit)</option>
-            <option value="VIEWER">Role: Viewer (Baca Saja)</option>
+            <option value="VIEWER">Role: Viewer (Pantau Ringkasan)</option>
           </select>
         </div>
         <p class="text-[10px] text-blue-300/80 text-center">© 2026 Yoga Aditama • Hak Cipta Dilindungi</p>
@@ -136,6 +136,12 @@
 
       <!-- Content -->
       <main class="flex-1 p-3 sm:p-5 pb-safe lg:pb-8 max-w-7xl w-full mx-auto space-y-4">
+        <!-- Banner Info Viewer -->
+        <div id="viewerNotice" class="hidden bg-amber-50 border border-amber-300 text-amber-950 rounded-2xl px-4 py-3 text-xs font-semibold flex flex-wrap items-center justify-between gap-2">
+          <span>🔒 Mode <b>Viewer</b>: akses dibatasi hanya untuk memantau <b>Ringkasan Absen</b> (menu edit, upload, rekap, dan AI dikunci).</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-950 font-extrabold">Pantau Saja</span>
+        </div>
+
         <!-- Global Filter Bar -->
         <section id="filterBar" class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-sm">
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
@@ -204,7 +210,7 @@
               <div id="teamBreakdownBox" class="hidden p-3 rounded-xl bg-blue-50/70 border border-blue-200 text-xs text-slate-700"></div>
             </div>
 
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between">
+            <div id="pendingCardBeranda" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between">
               <div>
                 <h3 class="text-sm font-extrabold text-cap-dark">Permintaan Perubahan</h3>
                 <p class="text-xs text-slate-500 mt-0.5">Edit dari Asisten (Reza) wajib disetujui Admin (Yoga).</p>
@@ -259,7 +265,7 @@
                     <th class="px-3 py-2.5">Masuk</th>
                     <th class="px-3 py-2.5">Pulang</th>
                     <th class="px-3 py-2.5">Status</th>
-                    <th class="px-4 py-2.5 text-right">Aksi</th>
+                    <th id="absensiActionHeader" class="px-4 py-2.5 text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody id="absensiTableBody" class="divide-y divide-slate-100"></tbody>
@@ -407,13 +413,13 @@
 
   <!-- Bottom Nav (Mobile) -->
   <nav id="mobileBottomNav" class="lg:hidden mob-nav-fixed bg-cap-dark text-slate-300 border-t border-slate-800 px-1.5 py-2 shadow-2xl">
-    <div class="grid grid-cols-6 gap-1">
+    <div id="mobileBottomNavGrid" class="grid grid-cols-6 gap-1">
       <button type="button" data-nav="beranda" class="mob-btn flex flex-col items-center justify-center min-h-[48px] py-1.5 rounded-xl text-[10px] font-bold">🏠<span>Beranda</span></button>
-      <button type="button" data-nav="karyawan" class="mob-btn flex flex-col items-center justify-center min-h-[48px] py-1.5 rounded-xl text-[10px] font-bold">👥<span>PPSU</span></button>
-      <button type="button" data-nav="absensi" class="mob-btn flex flex-col items-center justify-center min-h-[48px] py-1.5 rounded-xl text-[10px] font-bold">📅<span>Absen</span></button>
-      <button type="button" data-nav="permintaan" class="mob-btn flex flex-col items-center justify-center min-h-[48px] py-1.5 rounded-xl text-[10px] font-bold">📝<span>ACC</span></button>
-      <button type="button" data-nav="ai" class="mob-btn flex flex-col items-center justify-center min-h-[48px] py-1.5 rounded-xl text-[10px] font-bold">✨<span>AI</span></button>
-      <button type="button" data-nav="upload" class="mob-btn flex flex-col items-center justify-center min-h-[48px] py-1.5 rounded-xl text-[10px] font-bold">☁️<span>Drive</span></button>
+      <button type="button" data-nav="karyawan" data-nav-restricted="1" class="mob-btn flex flex-col items-center justify-center min-h-[48px] py-1.5 rounded-xl text-[10px] font-bold">👥<span>PPSU</span></button>
+      <button type="button" data-nav="absensi" data-nav-restricted="1" class="mob-btn flex flex-col items-center justify-center min-h-[48px] py-1.5 rounded-xl text-[10px] font-bold">📅<span>Absen</span></button>
+      <button type="button" data-nav="permintaan" data-nav-restricted="1" class="mob-btn flex flex-col items-center justify-center min-h-[48px] py-1.5 rounded-xl text-[10px] font-bold">📝<span>ACC</span></button>
+      <button type="button" data-nav="ai" data-nav-restricted="1" class="mob-btn flex flex-col items-center justify-center min-h-[48px] py-1.5 rounded-xl text-[10px] font-bold">✨<span>AI</span></button>
+      <button type="button" data-nav="upload" data-nav-restricted="1" class="mob-btn flex flex-col items-center justify-center min-h-[48px] py-1.5 rounded-xl text-[10px] font-bold">☁️<span>Drive</span></button>
     </div>
   </nav>
 
@@ -539,6 +545,10 @@
     let voiceRecognition = null;
     let isVoiceRecording = false;
 
+    function isPrivilegedRole(role = state.role) {
+      return role === 'ADMIN' || role === 'ASSISTANT';
+    }
+
     function showToast(msg, icon = '✅', isErr = false) {
       const el = document.getElementById('toast');
       const inner = document.getElementById('toastInner');
@@ -598,6 +608,7 @@
     }
 
     function downloadBackupJson() {
+      if (!isPrivilegedRole()) { showToast('Akses ditolak.', '🔒', true); return; }
       const payload = {
         app: 'ABSENSI_CAPT_KLENDER',
         version: 'v6',
@@ -620,6 +631,7 @@
     }
 
     function handleRestoreJson(e) {
+      if (!isPrivilegedRole()) { showToast('Akses ditolak.', '🔒', true); e.target.value = ''; return; }
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
@@ -743,6 +755,7 @@
     }
 
     function toggleVoiceRecording() {
+      if (!isPrivilegedRole()) { showToast('Role Viewer hanya bisa memantau ringkasan absen.', '🔒', true); return; }
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       const btn = document.getElementById('voiceRecordBtn');
       const statusEl = document.getElementById('voiceStatusText');
@@ -856,6 +869,7 @@
     }
 
     function executeVoiceCommand() {
+      if (!isPrivilegedRole()) { showToast('Role Viewer hanya bisa memantau ringkasan absen.', '🔒', true); return; }
       const rawText = document.getElementById('voiceCommandInput').value.trim();
       const parsed = parseVoiceCommand(rawText);
       const resBox = document.getElementById('voicePreviewResult');
@@ -894,10 +908,6 @@
         return;
       }
 
-      if (state.role === 'VIEWER') {
-        showToast('Viewer tidak dapat mengubah absensi.', '🔒', true);
-        return;
-      }
       if (!parsed.targetTime) {
         showToast('Format jam belum terbaca.', '⚠️', true);
         return;
@@ -1058,6 +1068,7 @@
     }
 
     function resetAiMemory() {
+      if (!isPrivilegedRole()) { showToast('Akses ditolak.', '🔒', true); return; }
       state.aiMemory = { corrections: {}, teamBaselines: {}, trainedCount: 0 };
       saveState();
       renderAiInsights();
@@ -1151,6 +1162,7 @@
     }
 
     function handleFileUpload(e) {
+      if (!isPrivilegedRole()) { showToast('Akses ditolak.', '🔒', true); e.target.value = ''; return; }
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
@@ -1258,16 +1270,62 @@
       });
     }
 
-    function changeRole(role) {
-      state.role = role;
-      const map = { ADMIN: 'Admin: Yoga Aditama', ASSISTANT: 'Asisten: Reza (Ajukan Edit)', VIEWER: 'Viewer (Baca Saja)' };
-      document.getElementById('roleLabelSide').textContent = map[role];
-      document.getElementById('roleSelect').value = role;
-      document.getElementById('roleSelectMobile').value = role;
-      showToast(`Mode aktif: ${map[role]}`, '🔐');
+    function applyRolePermissions() {
+      const privileged = isPrivilegedRole();
+
+      // Sembunyikan/tampilkan menu restricted di sidebar & bottom nav
+      document.querySelectorAll('[data-nav-restricted="1"]').forEach(el => {
+        el.classList.toggle('hidden', !privileged);
+      });
+
+      // Sesuaikan grid bottom nav mobile agar tetap rapi (1 kolom saat viewer, 6 saat admin/asisten)
+      const mobGrid = document.getElementById('mobileBottomNavGrid');
+      if (mobGrid) {
+        mobGrid.className = privileged ? 'grid grid-cols-6 gap-1' : 'grid grid-cols-1 gap-1';
+      }
+
+      // Banner info viewer & kartu permintaan perubahan di beranda
+      const viewerNotice = document.getElementById('viewerNotice');
+      if (viewerNotice) viewerNotice.classList.toggle('hidden', privileged);
+
+      const pendingCard = document.getElementById('pendingCardBeranda');
+      if (pendingCard) pendingCard.classList.toggle('hidden', !privileged);
+
+      // Kolom Aksi di tabel absensi
+      const actionHeader = document.getElementById('absensiActionHeader');
+      if (actionHeader) actionHeader.classList.toggle('hidden', !privileged);
+
+      // Jika sedang di tab selain beranda saat pindah ke viewer, paksa ke beranda
+      if (!privileged && state.activeTab !== 'beranda') {
+        switchTab('beranda', true);
+      }
     }
 
-    function switchTab(tab) {
+    function changeRole(role) {
+      state.role = role === 'ADMIN' || role === 'ASSISTANT' ? role : 'VIEWER';
+      const map = {
+        ADMIN: 'Admin: Yoga Aditama',
+        ASSISTANT: 'Asisten: Reza (Ajukan Edit)',
+        VIEWER: 'Viewer (Pantau Ringkasan)'
+      };
+      document.getElementById('roleLabelSide').textContent = map[state.role];
+      document.getElementById('roleSelect').value = state.role;
+      document.getElementById('roleSelectMobile').value = state.role;
+      applyRolePermissions();
+      renderAll();
+      showToast(`Mode aktif: ${map[state.role]}`, '🔐');
+    }
+
+    function switchTab(tab, silent = false) {
+      if (!isPrivilegedRole() && tab !== 'beranda') {
+        state.activeTab = 'beranda';
+        document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+        document.getElementById('tab-beranda')?.classList.remove('hidden');
+        document.getElementById('pageTitle').textContent = 'Beranda';
+        if (!silent) showToast('Role Viewer hanya bisa memantau Ringkasan Absen.', '🔒', true);
+        return;
+      }
+
       state.activeTab = tab;
       document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
       const target = document.getElementById(`tab-${tab}`);
@@ -1289,6 +1347,7 @@
           ? 'mob-btn flex flex-col items-center justify-center min-h-[48px] py-1.5 rounded-xl text-[10px] font-bold bg-blue-600 text-white shadow'
           : 'mob-btn flex flex-col items-center justify-center min-h-[48px] py-1.5 rounded-xl text-[10px] font-bold text-slate-300';
       });
+      applyRolePermissions();
       if (tab === 'ai') {
         populateFilters(); renderAiInsights(); renderDailySummaries(); buildWAreport(false);
       }
@@ -1296,6 +1355,7 @@
     }
 
     function renderAll() {
+      const privileged = isPrivilegedRole();
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
       const tgl = document.getElementById('dateFilter').value;
       const rows = getFilteredRows();
@@ -1323,7 +1383,10 @@
       const totalMissing = val.missingPpsu.length + val.missingKoor.length;
       if (totalMissing > 0) {
         const preview = [...val.missingKoor.map(n => `${n} [Koor]`), ...val.missingPpsu].slice(0, 8);
-        alerts.push(`<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 flex flex-wrap items-center justify-between gap-2"><div class="flex-1 min-w-[200px]"><b>Belum Tercatat (${totalMissing}):</b> ${preview.join(', ')}${totalMissing > 8 ? ` +${totalMissing - 8} lainnya` : ''}</div><button type="button" onclick="copyMissingList()" class="px-2.5 py-1 rounded-lg bg-amber-900 text-white text-[11px] font-bold">Salin Daftar</button></div>`);
+        const copyBtn = privileged
+          ? `<button type="button" onclick="copyMissingList()" class="px-2.5 py-1 rounded-lg bg-amber-900 text-white text-[11px] font-bold">Salin Daftar</button>`
+          : '';
+        alerts.push(`<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 flex flex-wrap items-center justify-between gap-2"><div class="flex-1 min-w-[200px]"><b>Belum Tercatat (${totalMissing}):</b> ${preview.join(', ')}${totalMissing > 8 ? ` +${totalMissing - 8} lainnya` : ''}</div>${copyBtn}</div>`);
       } else {
         alerts.push(`<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">Kuota lengkap: seluruh 104 PPSU & 5 Koordinator sudah tercatat tanpa duplikat.</div>`);
       }
@@ -1383,6 +1446,9 @@
       document.getElementById('absensiCount').textContent = `${rows.length} baris`;
       document.getElementById('absensiTableBody').innerHTML = rows.slice(0, 120).map(r => {
         const ev = evaluateAttendance(r);
+        const actionCell = privileged
+          ? `<td class="px-4 py-2.5 text-right"><button type="button" onclick="openEditModal(${r.id})" class="text-xs font-bold text-blue-600 hover:underline">Edit</button></td>`
+          : '';
         return `
           <tr>
             <td class="px-4 py-2.5 font-bold text-slate-800">${r.nama}</td>
@@ -1391,7 +1457,7 @@
             <td class="px-3 py-2.5 text-xs font-medium">${r.masuk || '-'} ${ev.isAnomalyIn ? '<span class="text-rose-600 font-extrabold">!</span>' : ''}</td>
             <td class="px-3 py-2.5 text-xs font-medium">${r.pulang || '-'}</td>
             <td class="px-3 py-2.5"><span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold ${r.status === 'HADIR' ? 'bg-emerald-100 text-emerald-800' : r.status === 'TELAT' ? 'bg-amber-100 text-amber-800' : r.status === 'ALPHA' ? 'bg-rose-100 text-rose-800' : 'bg-blue-100 text-blue-800'}">${r.status} ${ev.isKosong && r.status !== 'ALPHA' ? '⚠️ Kosong' : ''}</span></td>
-            <td class="px-4 py-2.5 text-right"><button type="button" onclick="openEditModal(${r.id})" class="text-xs font-bold text-blue-600 hover:underline">Edit</button></td>
+            ${actionCell}
           </tr>
         `;
       }).join('');
@@ -1492,7 +1558,7 @@
     function useSummaryText(encoded) { document.getElementById('waReportBox').value = decodeURIComponent(encoded); showToast('Rangkuman harian dipindahkan ke kotak laporan!', '✨'); }
 
     function openEditModal(id) {
-      if (state.role === 'VIEWER') { showToast('Viewer hanya bisa membaca.', '🔒', true); return; }
+      if (!isPrivilegedRole()) { showToast('Role Viewer hanya bisa memantau ringkasan absen.', '🔒', true); return; }
       const row = state.rows.find(r => r.id === id);
       if (!row) return;
       state.editingId = id;
@@ -1505,6 +1571,7 @@
     function closeEditModal() { document.getElementById('editModal').classList.add('hidden'); state.editingId = null; }
 
     function submitEditModal() {
+      if (!isPrivilegedRole()) { showToast('Akses ditolak.', '🔒', true); return; }
       const row = state.rows.find(r => r.id === state.editingId);
       if (!row) return;
       const newStatus = document.getElementById('modalStatus').value || 'HADIR';
@@ -1523,6 +1590,7 @@
     }
 
     function decideApproval(id, decision) {
+      if (state.role !== 'ADMIN') { showToast('Hanya Admin (Yoga) yang dapat ACC.', '🔒', true); return; }
       const app = state.approvals.find(a => a.id === id);
       if (!app) return;
       app.status = decision;
@@ -1586,6 +1654,7 @@
     function copyAnomalyQuick() { const s = document.getElementById('waReportScope'); if (s) s.value = 'ANOMALY'; buildWAreport(false); copyWAreport(); }
 
     function exportRekapExcel() {
+      if (!isPrivilegedRole()) { showToast('Akses ditolak.', '🔒', true); return; }
       const rows = getFilteredRows();
       const absensiSheet = rows.map(r => {
         const ev = evaluateAttendance(r);
@@ -1625,9 +1694,14 @@
       showToast('File Excel 3-sheet berhasil diunduh!', '📥');
     }
 
-    function saveDriveConfig() { localStorage.setItem(DRIVE_KEY, document.getElementById('driveWebhookUrl').value.trim()); showToast('URL Google Drive tersimpan!', '☁️'); }
+    function saveDriveConfig() {
+      if (!isPrivilegedRole()) { showToast('Akses ditolak.', '🔒', true); return; }
+      localStorage.setItem(DRIVE_KEY, document.getElementById('driveWebhookUrl').value.trim());
+      showToast('URL Google Drive tersimpan!', '☁️');
+    }
 
     async function syncToDrive() {
+      if (!isPrivilegedRole()) { showToast('Akses ditolak.', '🔒', true); return; }
       const url = localStorage.getItem(DRIVE_KEY) || document.getElementById('driveWebhookUrl').value.trim();
       if (!url) { showToast('Isi URL Apps Script dulu.', '⚠️', true); return; }
       try {
@@ -1637,6 +1711,7 @@
     }
 
     async function loadFromDrive() {
+      if (!isPrivilegedRole()) { showToast('Akses ditolak.', '🔒', true); return; }
       const url = localStorage.getItem(DRIVE_KEY) || document.getElementById('driveWebhookUrl').value.trim();
       if (!url) { showToast('Isi URL Apps Script dulu.', '⚠️', true); return; }
       const applyDriveData = (data) => {
@@ -1736,7 +1811,8 @@
       document.getElementById('driveWebhookUrl').value = localStorage.getItem(DRIVE_KEY) || '';
       if (!loadState() || !state.rows.length) loadSampleData();
       else { populateFilters(); renderAll(); }
-      switchTab('beranda');
+      applyRolePermissions();
+      switchTab('beranda', true);
     });
   </script>
 </body>
