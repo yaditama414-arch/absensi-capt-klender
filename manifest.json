@@ -1,19 +1,31 @@
 {
-  "name": "ABSENSI CAPT - PPSU Klender",
+  "name": "ABSENSI CAPT — Klender",
   "short_name": "ABSENSI CAPT",
-  "description": "Aplikasi absensi dan manajemen tim lapangan PPSU Kelurahan Klender",
-  "start_url": "./",
-  "scope": "./",
+  "description": "Sistem Informasi Absensi PPSU & Koordinator Kelurahan Klender",
+  "id": "/absensi-capt-klender/",
+  "start_url": "/absensi-capt-klender/",
+  "scope": "/absensi-capt-klender/",
   "display": "standalone",
-  "background_color": "#0f294a",
-  "theme_color": "#16499a",
-  "orientation": "portrait",
+  "display_override": ["standalone", "window-controls-overlay"],
+  "orientation": "any",
+  "background_color": "#090d16",
+  "theme_color": "#0b2545",
+  "lang": "id-ID",
+  "dir": "ltr",
+  "categories": ["productivity", "business", "utilities"],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "./icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "./icon-512.png",
@@ -26,6 +38,29 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Overview",
+      "short_name": "Overview",
+      "description": "Buka ringkasan absensi harian",
+      "url": "/absensi-capt-klender/?tab=beranda",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Data Absensi",
+      "short_name": "Absensi",
+      "description": "Kelola jam masuk & pulang",
+      "url": "/absensi-capt-klender/?tab=absensi",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Antrean ACC",
+      "short_name": "ACC",
+      "description": "Cek permintaan perubahan",
+      "url": "/absensi-capt-klender/?tab=permintaan",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }
