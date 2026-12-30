@@ -179,13 +179,30 @@
             </div>
           </div>
 
+          <!-- Validasi Kuota, Duplikat & Missing -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-extrabold text-cap-dark">Validasi Kuota & Kelengkapan Data Harian</h3>
+                <p id="validationMeta" class="text-xs text-slate-500">Memeriksa 104 PPSU & 5 Koordinator pada tanggal aktif.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="quotaPpsuBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800">PPSU: 0/104</span>
+                <span id="quotaKoorBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">Koor: 0/5</span>
+                <span id="dupBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">Duplikat: 0</span>
+              </div>
+            </div>
+            <div id="validationAlerts" class="space-y-2 text-xs"></div>
+          </div>
+
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-              <div class="flex items-center justify-between mb-3">
+            <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
                 <h3 class="text-sm font-extrabold text-cap-dark">Ringkasan Kehadiran per Tim</h3>
                 <span id="teamCountLabel" class="text-xs font-bold text-slate-500">9 Tim</span>
               </div>
               <div id="teamBars" class="space-y-2.5"></div>
+              <div id="teamBreakdownBox" class="hidden p-3 rounded-xl bg-blue-50/70 border border-blue-200 text-xs text-slate-700"></div>
             </div>
 
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between">
@@ -223,8 +240,14 @@
         <!-- TAB: DATA ABSENSI -->
         <section id="tab-absensi" class="tab-panel hidden space-y-3">
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-              <h3 class="text-sm font-extrabold text-cap-dark">Daftar Absensi Harian</h3>
+            <div class="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5" id="statusChips">
+                <button type="button" data-status="ALL" onclick="setStatusFilter('ALL')" class="status-chip px-2.5 py-1 rounded-full text-xs font-bold bg-cap-dark text-white">Semua</button>
+                <button type="button" data-status="TELAT" onclick="setStatusFilter('TELAT')" class="status-chip px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Telat</button>
+                <button type="button" data-status="KOSONG" onclick="setStatusFilter('KOSONG')" class="status-chip px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Kosong</button>
+                <button type="button" data-status="ALPHA" onclick="setStatusFilter('ALPHA')" class="status-chip px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Alpha</button>
+                <button type="button" data-status="IZIN_GROUP" onclick="setStatusFilter('IZIN_GROUP')" class="status-chip px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Izin/Sakit/Cuti</button>
+              </div>
               <span id="absensiCount" class="text-xs font-bold text-slate-500">0 baris</span>
             </div>
             <div class="overflow-x-auto">
@@ -324,6 +347,7 @@
               <span class="text-sm font-bold text-blue-900">Pilih File (.xls, .xlsx, .csv)</span>
               <input id="fileInput" type="file" accept=".xls,.xlsx,.csv" class="hidden" />
             </label>
+            <div id="uploadValidationSummary" class="hidden p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5"></div>
             <div class="flex flex-wrap gap-2">
               <button type="button" onclick="loadSampleData()" class="px-4 py-2.5 rounded-xl bg-cap-dark text-white text-xs font-bold">🧪 Muat Data Contoh</button>
               <button type="button" onclick="exportRekapExcel()" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">📥 Export Rekap .xlsx</button>
@@ -377,8 +401,8 @@
 
   <script>
     const MAX_PPSU_KLENDER = 104;
-    const STORAGE_KEY = 'absensi_cap_klender_v2';
-    const AI_MEMORY_KEY = 'absensi_cap_ai_memory_v2';
+    const STORAGE_KEY = 'absensi_cap_klender_v3';
+    const AI_MEMORY_KEY = 'absensi_cap_ai_memory_v3';
     const DRIVE_KEY = 'absensi_cap_drive_url_v1';
 
     const SHIFT_RULES = {
@@ -449,12 +473,17 @@
     ].slice(0, MAX_PPSU_KLENDER);
 
     const ALLOWED_SET = new Set([...MASTER_KARYAWAN, ...MASTER_KOORDINATOR].map(n => n.toUpperCase()));
+    const KOOR_SET = new Set(MASTER_KOORDINATOR.map(n => n.toUpperCase()));
+    const PPSU_SET = new Set(MASTER_KARYAWAN.map(n => n.toUpperCase()));
 
     let state = {
       role: 'ADMIN',
       rows: [],
       approvals: [],
       activeTab: 'beranda',
+      statusFilter: 'ALL',
+      selectedTeamBreakdown: null,
+      lastUploadReport: null,
       editingId: null,
       aiMemory: {
         corrections: {},
@@ -589,6 +618,73 @@
       };
     }
 
+    function computeDailyValidation(tanggal) {
+      const dayRows = tanggal ? state.rows.filter(r => r.tanggal === tanggal) : state.rows;
+      const countByName = {};
+      dayRows.forEach(r => {
+        const key = String(r.nama || '').toUpperCase();
+        countByName[key] = (countByName[key] || 0) + 1;
+      });
+
+      const duplicates = Object.entries(countByName)
+        .filter(([, cnt]) => cnt > 1)
+        .map(([nama, cnt]) => ({ nama, cnt }));
+
+      const presentSet = new Set(Object.keys(countByName));
+      const ppsuPresent = [...PPSU_SET].filter(n => presentSet.has(n)).length;
+      const koorPresent = [...KOOR_SET].filter(n => presentSet.has(n)).length;
+
+      const missingPpsu = MASTER_KARYAWAN.filter(n => !presentSet.has(n.toUpperCase()));
+      const missingKoor = MASTER_KOORDINATOR.filter(n => !presentSet.has(n.toUpperCase()));
+
+      return {
+        dayRowsCount: dayRows.length,
+        ppsuPresent,
+        koorPresent,
+        duplicates,
+        missingPpsu,
+        missingKoor
+      };
+    }
+
+    function copyMissingList() {
+      const tgl = document.getElementById('dateFilter').value || 'Semua Tanggal';
+      const val = computeDailyValidation(document.getElementById('dateFilter').value);
+      const lines = [`*BELUM TERCATAT ABSENSI (${tgl})*`];
+      if (val.missingKoor.length) {
+        lines.push(`Koordinator (${val.missingKoor.length}): ${val.missingKoor.join(', ')}`);
+      }
+      if (val.missingPpsu.length) {
+        lines.push(`PPSU (${val.missingPpsu.length}): ${val.missingPpsu.join(', ')}`);
+      }
+      if (val.duplicates.length) {
+        lines.push(`Duplikat: ${val.duplicates.map(d => `${d.nama} (${d.cnt}x)`).join(', ')}`);
+      }
+      const ta = document.createElement('textarea');
+      ta.value = lines.join('\n');
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Daftar belum absen & duplikat disalin!', '📋');
+    }
+
+    function setStatusFilter(statusKey) {
+      state.statusFilter = statusKey;
+      document.querySelectorAll('.status-chip').forEach(btn => {
+        const active = btn.dataset.status === statusKey;
+        btn.className = active
+          ? 'status-chip px-2.5 py-1 rounded-full text-xs font-bold bg-cap-dark text-white'
+          : 'status-chip px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
+      });
+      renderAll();
+    }
+
+    function toggleTeamBreakdown(team) {
+      state.selectedTeamBreakdown = state.selectedTeamBreakdown === team ? null : team;
+      renderAll();
+    }
+
     function recordCorrection(nama, fromStatus, toStatus) {
       if (!nama || !toStatus || fromStatus === toStatus) return;
       const key = `${nama}|${fromStatus || 'NONE'}->${toStatus}`;
@@ -691,20 +787,12 @@
         if (i === 6 || i === 15 || i === 25) pulang = '';
         if (i === 9 || i === 19 || i === 29) { masuk = ''; pulang = ''; }
 
-        const row = {
-          id: i + 1,
-          nama,
-          tanggal: today,
-          tim: finalTim,
-          masuk,
-          pulang,
-          status: 'HADIR',
-          catatan: ''
-        };
+        const row = { id: i + 1, nama, tanggal: today, tim: finalTim, masuk, pulang, status: 'HADIR', catatan: '' };
         row.status = evaluateAttendance(row).status;
         return row;
       });
 
+      state.lastUploadReport = null;
       trainFromHistory(false);
       saveState();
       populateFilters();
@@ -737,8 +825,16 @@
             return String(val || '').trim().slice(0, 10);
           };
 
-          const mapped = json.map((r, idx) => {
+          let skippedUnknown = 0;
+          const mapped = [];
+
+          json.forEach((r, idx) => {
             const nama = String(pick(r, ['Nama', 'nama', 'nama_karyawan', 'NAMA', 'Name'])).trim().toUpperCase();
+            if (!nama) return;
+            if (!ALLOWED_SET.has(nama)) {
+              skippedUnknown++;
+              return;
+            }
             const masuk = String(pick(r, ['Masuk', 'scan_masuk', 'Scan Masuk', 'Jam Masuk', 'In'])).trim();
             const pulang = String(pick(r, ['Pulang', 'scan_pulang', 'Scan Pulang', 'Jam Pulang', 'Out'])).trim();
             const tim = String(pick(r, ['Tim', 'tim_shift', 'Shift', 'Departemen', 'Dept']) || 'PPSU GROUP').trim();
@@ -747,20 +843,33 @@
 
             const row = { id: idx + 1, nama, tanggal, tim, masuk, pulang, status: rawStatus || 'HADIR', catatan: '' };
             row.status = rawStatus || evaluateAttendance(row).status;
-            return row;
-          }).filter(r => r.nama && ALLOWED_SET.has(r.nama));
+            mapped.push(row);
+          });
 
           if (!mapped.length) {
             showToast('Tidak ada nama yang cocok dengan 104 PPSU / 5 Koordinator.', '⚠️', true);
             return;
           }
+
           state.rows = mapped;
+          const sampleDate = mapped.find(x => x.tanggal)?.tanggal || '';
+          const val = computeDailyValidation(sampleDate);
+          state.lastUploadReport = {
+            fileName: file.name,
+            totalRows: json.length,
+            validRows: mapped.length,
+            skippedUnknown,
+            duplicatesCount: val.duplicates.length,
+            missingPpsuCount: val.missingPpsu.length,
+            missingKoorCount: val.missingKoor.length
+          };
+
           trainFromHistory(false);
           saveState();
           populateFilters();
           renderAll();
           switchTab('beranda');
-          showToast(`Import ${mapped.length} data absensi berhasil!`, '🎉');
+          showToast(`Import ${mapped.length} baris valid (${skippedUnknown} diabaikan, ${val.duplicates.length} duplikat).`, '🎉');
         } catch (err) {
           showToast('Gagal membaca file.', '❌', true);
         } finally {
@@ -783,12 +892,22 @@
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
       const tim = document.getElementById('shiftFilter').value;
       const tgl = document.getElementById('dateFilter').value;
+      const st = state.statusFilter;
+
       return state.rows.filter(r => {
         const rule = getShiftRule(r.tim, r.tanggal);
+        const ev = evaluateAttendance(r);
         const okQ = !q || r.nama.toLowerCase().includes(q) || rule.category.toLowerCase().includes(q);
         const okT = tim === 'ALL' || rule.category === tim;
         const okD = !tgl || r.tanggal === tgl;
-        return okQ && okT && okD;
+
+        let okS = true;
+        if (st === 'TELAT') okS = r.status === 'TELAT';
+        else if (st === 'KOSONG') okS = ev.isKosong && r.status !== 'ALPHA';
+        else if (st === 'ALPHA') okS = r.status === 'ALPHA';
+        else if (st === 'IZIN_GROUP') okS = ['SAKIT', 'IZIN', 'CUTI'].includes(r.status);
+
+        return okQ && okT && okD && okS;
       });
     }
 
@@ -833,6 +952,7 @@
 
     function renderAll() {
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const tgl = document.getElementById('dateFilter').value;
       const rows = getFilteredRows();
 
       const hadir = rows.filter(r => ['HADIR', 'TELAT'].includes(r.status)).length;
@@ -843,27 +963,88 @@
       document.getElementById('kpiTelat').textContent = telat;
       document.getElementById('kpiAlpha').textContent = alpha;
 
-      // Ringkasan 9 Tim berdasarkan data aktif
+      // Panel Validasi Kuota, Duplikat & Missing
+      const val = computeDailyValidation(tgl);
+      document.getElementById('validationMeta').textContent =
+        `${tgl || 'Semua tanggal'} • ${val.dayRowsCount} baris tercatat • Klik tim di bawah untuk rincian piket.`;
+      document.getElementById('quotaPpsuBadge').textContent = `PPSU: ${val.ppsuPresent}/${MASTER_KARYAWAN.length}`;
+      document.getElementById('quotaKoorBadge').textContent = `Koor: ${val.koorPresent}/${MASTER_KOORDINATOR.length}`;
+      const dupEl = document.getElementById('dupBadge');
+      dupEl.textContent = `Duplikat: ${val.duplicates.length}`;
+      dupEl.className = val.duplicates.length
+        ? 'px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800'
+        : 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+
+      const alerts = [];
+      if (val.duplicates.length) {
+        alerts.push(`<div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900"><b>Duplikat Scan:</b> ${val.duplicates.map(d => `${d.nama} (${d.cnt}x)`).join(', ')}</div>`);
+      }
+      const totalMissing = val.missingPpsu.length + val.missingKoor.length;
+      if (totalMissing > 0) {
+        const preview = [...val.missingKoor.map(n => `${n} [Koor]`), ...val.missingPpsu].slice(0, 8);
+        alerts.push(`
+          <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex-1 min-w-[200px]">
+              <b>Belum Tercatat (${totalMissing}):</b> ${preview.join(', ')}${totalMissing > 8 ? ` +${totalMissing - 8} lainnya` : ''}
+            </div>
+            <button type="button" onclick="copyMissingList()" class="px-2.5 py-1 rounded-lg bg-amber-900 text-white text-[11px] font-bold">Salin Daftar</button>
+          </div>
+        `);
+      } else {
+        alerts.push(`<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">Kuota lengkap: seluruh 104 PPSU & 5 Koordinator sudah tercatat tanpa duplikat.</div>`);
+      }
+      document.getElementById('validationAlerts').innerHTML = alerts.join('');
+
+      // Ringkasan Upload X105
+      const upBox = document.getElementById('uploadValidationSummary');
+      if (state.lastUploadReport) {
+        const u = state.lastUploadReport;
+        upBox.classList.remove('hidden');
+        upBox.innerHTML = `<b>File Terakhir:</b> ${u.fileName} • Valid: <b>${u.validRows}</b>/${u.totalRows} baris • Diabaikan (bukan master): <b>${u.skippedUnknown}</b> • Duplikat: <b>${u.duplicatesCount}</b> • Belum absen: <b>${u.missingPpsuCount + u.missingKoorCount}</b>`;
+      } else {
+        upBox.classList.add('hidden');
+      }
+
+      // Ringkasan 9 Tim + Breakdown Piket
       const teamMap = {};
-      OFFICIAL_TEAMS.forEach(t => { teamMap[t] = 0; });
+      const detailMap = {};
+      OFFICIAL_TEAMS.forEach(t => { teamMap[t] = 0; detailMap[t] = {}; });
       rows.forEach(r => {
         const rule = getShiftRule(r.tim, r.tanggal);
-        if (teamMap[rule.category] !== undefined) teamMap[rule.category]++;
+        if (teamMap[rule.category] !== undefined) {
+          teamMap[rule.category]++;
+          detailMap[rule.category][rule.key] = (detailMap[rule.category][rule.key] || 0) + 1;
+        }
       });
 
       document.getElementById('teamCountLabel').textContent = `${OFFICIAL_TEAMS.length} Tim`;
       document.getElementById('teamBars').innerHTML = OFFICIAL_TEAMS.map(t => {
         const count = teamMap[t] || 0;
+        const isSelected = state.selectedTeamBreakdown === t;
         const note = (t === 'PPSU GROUP' || t === 'TIM JALUR')
-          ? ' <span class="text-[10px] text-slate-400 font-normal">(Termasuk Piket)</span>'
+          ? ' <span class="text-[10px] text-slate-400 font-normal">(Termasuk Piket • klik detail)</span>'
           : '';
         return `
-          <div class="flex items-center justify-between text-xs font-bold bg-slate-50 px-3 py-2.5 rounded-xl border border-slate-200">
+          <button type="button" onclick="toggleTeamBreakdown('${t}')" class="w-full flex items-center justify-between text-xs font-bold px-3 py-2.5 rounded-xl border transition text-left ${
+            isSelected ? 'bg-blue-50 border-blue-400 text-blue-950' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+          }">
             <span>${t}${note}</span>
             <span class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-bold">${count} data</span>
-          </div>
+          </button>
         `;
       }).join('');
+
+      const bdBox = document.getElementById('teamBreakdownBox');
+      if (state.selectedTeamBreakdown) {
+        const selTeam = state.selectedTeamBreakdown;
+        const entries = Object.entries(detailMap[selTeam] || {});
+        bdBox.classList.remove('hidden');
+        bdBox.innerHTML = entries.length
+          ? `<b>Rincian ${selTeam}:</b> ${entries.map(([k, v]) => `<span class="inline-block bg-white border border-blue-200 rounded px-2 py-0.5 ml-1 font-semibold">${k}: ${v}</span>`).join(' ')}`
+          : `<b>Rincian ${selTeam}:</b> Belum ada data pada filter saat ini.`;
+      } else {
+        bdBox.classList.add('hidden');
+      }
 
       // Filter Data Karyawan (Koordinator & PPSU)
       const filteredKoor = MASTER_KOORDINATOR
