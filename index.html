@@ -64,117 +64,125 @@
     .v14-surface {
       background: rgba(255, 255, 255, 0.94);
       border: 1px solid rgba(226, 232, 240, 0.95);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background-color 0.25s ease, box-shadow 0.22s ease;
     }
     .dark .v14-surface {
       background: rgba(17, 24, 39, 0.92);
       border: 1px solid rgba(51, 65, 85, 0.75);
     }
-    @keyframes slideUp { from { transform: translateY(14px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-    .animate-slide-up { animation: slideUp 0.18s ease-out forwards; }
+    .v14-card-hover:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.25);
+    }
+    @keyframes slideUp {
+      from { transform: translateY(16px) scale(0.985); opacity: 0; }
+      to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    @keyframes tabFadeIn {
+      from { opacity: 0; transform: translateY(10px); filter: blur(2px); }
+      to { opacity: 1; transform: translateY(0); filter: blur(0); }
+    }
+    .animate-slide-up { animation: slideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .tab-enter { animation: tabFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
   </style>
 </head>
-<body class="min-h-screen bg-[#f6f7f9] dark:bg-[#090d16] text-slate-900 dark:text-slate-100 transition-colors">
+<body class="min-h-screen bg-[#f6f7f9] dark:bg-[#090d16] text-slate-900 dark:text-slate-100 transition-colors duration-300">
 
   <!-- Toast Notification -->
   <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[1200] hidden max-w-[92vw] sm:max-w-md w-full px-4 pointer-events-none">
-    <div id="toastInner" class="bg-slate-900 dark:bg-slate-800 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 border border-slate-700">
+    <div id="toastInner" class="bg-slate-900 dark:bg-slate-800 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 border border-slate-700 animate-slide-up">
       <span id="toastIcon" class="text-lg">✅</span>
       <p id="toastMessage" class="text-sm font-medium leading-snug flex-1"></p>
     </div>
   </div>
 
-  <!-- Auth Screen (Sign In / Sign Up Style) -->
+  <!-- Auth Screen: Viewer Instan + Bar Tersembunyi Admin/Asisten -->
   <div id="loginScreen" class="fixed inset-0 z-[1150] bg-[#f6f7f9] dark:bg-[#090d16] flex items-center justify-center p-4 overflow-y-auto">
     <div class="v14-surface w-full max-w-md rounded-3xl shadow-xl p-6 space-y-5 animate-slide-up my-auto">
       <div class="flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-2xl bg-orange-500 text-white flex items-center justify-center text-xl font-extrabold shadow-sm">V</div>
+        <div class="flex items-center gap-3" onclick="handleSecretBrandTap()">
+          <div class="w-11 h-11 rounded-2xl bg-orange-500 text-white flex items-center justify-center text-xl font-extrabold shadow-sm cursor-pointer">V</div>
           <div>
             <h1 class="text-lg font-extrabold tracking-tight">ABSENSI CAPT</h1>
             <p class="text-xs text-slate-500 dark:text-slate-400">Klender Workspace • V14 UI</p>
           </div>
         </div>
-        <button type="button" onclick="toggleTheme()" class="w-9 h-9 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-sm hover:bg-slate-100 dark:hover:bg-slate-800" title="Ganti Tema">🌓</button>
+        <button type="button" onclick="toggleTheme()" class="w-9 h-9 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Ganti Tema">🌓</button>
       </div>
 
-      <div class="grid grid-cols-2 gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-full">
-        <button type="button" id="authTabSignIn" onclick="switchAuthMode('signin')" class="py-1.5 rounded-full text-xs font-bold bg-white dark:bg-slate-900 shadow-sm transition">Sign In</button>
-        <button type="button" id="authTabSignUp" onclick="switchAuthMode('signup')" class="py-1.5 rounded-full text-xs font-semibold text-slate-500 dark:text-slate-400 transition">Buat Akun</button>
-      </div>
-
-      <form id="signInForm" onsubmit="handleSignInSubmit(event)" class="space-y-3.5">
-        <div>
-          <label for="loginUsername" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Username</label>
-          <input id="loginUsername" type="text" autocomplete="username" placeholder="yoga, reza, atau viewer" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-orange-500" />
-        </div>
-
-        <div id="loginPinGroup">
-          <div class="flex items-center justify-between mb-1">
-            <label for="loginPin" class="block text-xs font-semibold text-slate-600 dark:text-slate-300">PIN / Password</label>
-            <button type="button" onclick="togglePasswordVisibility('loginPin', this)" class="text-[11px] font-semibold text-orange-600 hover:underline">Tampilkan</button>
+      <!-- Akses Utama: Viewer Langsung Masuk -->
+      <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm font-bold">Portal Pemantauan (Viewer)</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Langsung masuk tanpa daftar &amp; tanpa PIN.</p>
           </div>
-          <input id="loginPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Masukkan PIN akun" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-orange-500" />
+          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">Instan</span>
+        </div>
+        <button type="button" onclick="quickViewerSignIn()" class="w-full py-3 rounded-full bg-orange-500 hover:bg-orange-600 active:scale-[0.99] text-white text-sm font-extrabold shadow-sm transition">
+          Masuk sebagai Viewer
+        </button>
+      </div>
+
+      <!-- Pemicu Bar Tersembunyi Admin / Asisten -->
+      <div class="flex items-center justify-between pt-1">
+        <button type="button" onclick="toggleStaffAuthDrawer()" class="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-orange-500 transition flex items-center gap-1.5">
+          <span>🔒</span>
+          <span id="staffDrawerToggleLabel">Akses Petugas (Admin / Asisten)</span>
+        </button>
+        <span class="text-[10px] text-slate-400">Alt+L</span>
+      </div>
+
+      <!-- Drawer Tersembunyi: Username & PIN Hanya untuk Admin / Asisten -->
+      <div id="staffAuthDrawer" class="hidden pt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-3 animate-slide-up">
+        <div class="grid grid-cols-2 gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-full">
+          <button type="button" id="authTabSignIn" onclick="switchAuthMode('signin')" class="py-1.5 rounded-full text-xs font-bold bg-white dark:bg-slate-900 shadow-sm transition">Sign In Petugas</button>
+          <button type="button" id="authTabSignUp" onclick="switchAuthMode('signup')" class="py-1.5 rounded-full text-xs font-semibold text-slate-500 dark:text-slate-400 transition">Buat Akun Asisten</button>
         </div>
 
-        <div class="flex justify-end -mt-1">
-          <button type="button" onclick="openForgotPinModal()" class="text-xs font-semibold text-orange-600 hover:underline">
-            Lupa PIN? Reset lewat Email / Kode Pemulihan
+        <form id="signInForm" onsubmit="handleSignInSubmit(event)" class="space-y-3">
+          <div>
+            <label for="loginUsername" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Username Petugas</label>
+            <input id="loginUsername" type="text" autocomplete="username" placeholder="username admin / asisten" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-orange-500" />
+          </div>
+
+          <div id="loginPinGroup">
+            <div class="flex items-center justify-between mb-1">
+              <label for="loginPin" class="block text-xs font-semibold text-slate-600 dark:text-slate-300">PIN / Password</label>
+              <button type="button" onclick="togglePasswordVisibility('loginPin', this)" class="text-[11px] font-semibold text-orange-600 hover:underline">Tampilkan</button>
+            </div>
+            <input id="loginPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Masukkan PIN" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-orange-500" />
+          </div>
+
+          <div class="flex justify-end -mt-1">
+            <button type="button" onclick="openForgotPinModal()" class="text-xs font-semibold text-orange-600 hover:underline">
+              Lupa PIN? Reset lewat Email / Kode Pemulihan
+            </button>
+          </div>
+
+          <button type="submit" class="w-full py-2.5 rounded-full bg-slate-900 dark:bg-orange-500 hover:opacity-95 text-white text-sm font-bold shadow-sm transition">
+            Sign In Petugas
           </button>
-        </div>
+        </form>
 
-        <button type="submit" class="w-full py-2.5 rounded-full bg-slate-900 dark:bg-orange-500 hover:opacity-95 text-white text-sm font-bold shadow-sm transition">
-          Sign In
-        </button>
-
-        <div class="pt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-2">
-          <div class="grid grid-cols-3 gap-1.5 text-[11px] font-semibold">
-            <button type="button" onclick="prefillDemoUser('yoga')" class="py-1.5 px-2 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">Admin (yoga)</button>
-            <button type="button" onclick="prefillDemoUser('reza')" class="py-1.5 px-2 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">Asisten (reza)</button>
-            <button type="button" onclick="quickViewerSignIn()" class="py-1.5 px-2 rounded-full bg-orange-50 dark:bg-orange-500/15 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-500/30">Viewer</button>
-          </div>
-          <p class="text-[10px] text-slate-400 text-center">Default: <b>yoga</b> / 1234 • <b>reza</b> / 5678 • <b>viewer</b></p>
-        </div>
-      </form>
-
-      <form id="signUpForm" onsubmit="handleSignUpSubmit(event)" class="space-y-3 hidden">
-        <div>
-          <label for="regDisplayName" class="block text-xs font-semibold mb-1">Nama Lengkap</label>
-          <input id="regDisplayName" type="text" placeholder="Contoh: Budi Santoso" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm" />
-        </div>
-        <div>
-          <label for="regUsername" class="block text-xs font-semibold mb-1">Username Baru</label>
-          <input id="regUsername" type="text" placeholder="huruf kecil, tanpa spasi" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm" />
-        </div>
-        <div>
-          <label for="regEmail" class="block text-xs font-semibold mb-1">Email (untuk OTP Reset PIN)</label>
-          <input id="regEmail" type="email" placeholder="nama@gmail.com" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm" />
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label for="regRole" class="block text-xs font-semibold mb-1">Level Akses</label>
-            <select id="regRole" class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs font-semibold">
-              <option value="VIEWER">Viewer</option>
-              <option value="ASSISTANT">Asisten</option>
-            </select>
-          </div>
-          <div>
-            <label for="regPin" class="block text-xs font-semibold mb-1">PIN (min. 4 digit)</label>
-            <input id="regPin" type="password" inputmode="numeric" placeholder="Opsional" class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm" />
-          </div>
-        </div>
-        <button type="submit" class="w-full py-2.5 rounded-full bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold transition">
-          Daftar &amp; Sign In
-        </button>
-      </form>
+        <form id="signUpForm" onsubmit="handleSignUpSubmit(event)" class="space-y-2.5 hidden">
+          <input id="regDisplayName" type="text" placeholder="Nama Lengkap Asisten" class="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm" />
+          <input id="regUsername" type="text" placeholder="username baru (huruf kecil)" class="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm" />
+          <input id="regEmail" type="email" placeholder="Email (untuk OTP Reset PIN)" class="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm" />
+          <input id="regPin" type="password" inputmode="numeric" placeholder="PIN (min. 4 digit)" class="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm" />
+          <button type="submit" class="w-full py-2.5 rounded-full bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold transition">
+            Daftar Asisten &amp; Sign In
+          </button>
+        </form>
+      </div>
     </div>
   </div>
 
-  <!-- App Shell (V14 Top Capsule + Left Icon Rail) -->
+  <!-- App Shell -->
   <div id="appShell" class="min-h-screen flex flex-col hidden">
-    <!-- Top Header -->
-    <header class="sticky top-0 z-40 v14-surface backdrop-blur-md">
-      <div class="h-16 px-4 lg:px-6 flex items-center justify-between gap-3">
-        <!-- Brand -->
+    <!-- Fixed Top Header -->
+    <header class="fixed top-0 left-0 right-0 h-16 z-40 v14-surface backdrop-blur-md">
+      <div class="h-full px-4 lg:px-6 flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 shrink-0">
           <div class="w-9 h-9 rounded-full bg-orange-500 text-white flex items-center justify-center font-extrabold text-sm shadow-sm">V</div>
           <div class="leading-tight">
@@ -183,7 +191,7 @@
           </div>
         </div>
 
-        <!-- Center Capsule Nav (Desktop) -->
+        <!-- Center Capsule Nav -->
         <nav class="hidden lg:flex items-center gap-1 bg-slate-100 dark:bg-slate-800/90 p-1 rounded-full border border-slate-200/70 dark:border-slate-700/70">
           <button type="button" onclick="switchTab('beranda')" data-nav="beranda" class="top-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition">Overview</button>
           <button type="button" onclick="switchTab('karyawan')" data-nav="karyawan" data-nav-restricted="1" class="top-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition">Karyawan</button>
@@ -199,8 +207,8 @@
 
         <!-- Right Actions & User Pill -->
         <div class="flex items-center gap-2 shrink-0">
-          <button type="button" onclick="document.getElementById('searchInput')?.focus()" class="w-9 h-9 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-sm hover:bg-slate-100 dark:hover:bg-slate-800" title="Cari">🔍</button>
-          <button type="button" onclick="switchTab('permintaan')" class="relative w-9 h-9 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-sm hover:bg-slate-100 dark:hover:bg-slate-800" title="Antrean ACC">
+          <button type="button" onclick="document.getElementById('searchInput')?.focus()" class="w-9 h-9 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Cari">🔍</button>
+          <button type="button" onclick="switchTab('permintaan')" class="relative w-9 h-9 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Antrean ACC">
             🔔
             <span id="pendingDot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-orange-500"></span>
           </button>
@@ -214,7 +222,7 @@
               </div>
               <span class="text-[10px] text-slate-400">▾</span>
             </button>
-            <div id="profileMenu" class="hidden absolute right-0 mt-2 w-48 v14-surface rounded-2xl shadow-xl p-1.5 z-50 text-xs">
+            <div id="profileMenu" class="hidden absolute right-0 mt-2 w-48 v14-surface rounded-2xl shadow-xl p-1.5 z-50 text-xs animate-slide-up">
               <button type="button" onclick="openPinModal(); toggleProfileMenu(false)" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold">🔑 Ganti PIN &amp; Kode</button>
               <button type="button" onclick="toggleTheme(); toggleProfileMenu(false)" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold">🌓 Light / Dark Mode</button>
               <button type="button" onclick="logoutSession()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-600 font-bold">↪ Sign Out</button>
@@ -224,286 +232,284 @@
       </div>
     </header>
 
-    <div class="flex-1 flex min-w-0">
-      <!-- Thin Icon Rail (Desktop V14 style) -->
-      <aside class="hidden lg:flex w-16 flex-col items-center justify-between py-4 v14-surface border-t-0 shrink-0">
-        <div class="flex flex-col items-center gap-1.5 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-full border border-slate-200/70 dark:border-slate-700/70">
-          <button type="button" onclick="toggleTheme()" class="w-9 h-9 rounded-full flex items-center justify-center text-sm hover:bg-white dark:hover:bg-slate-900" title="Light Mode">☀️</button>
-          <button type="button" onclick="toggleTheme()" class="w-9 h-9 rounded-full flex items-center justify-center text-sm hover:bg-white dark:hover:bg-slate-900" title="Dark Mode">🌙</button>
+    <!-- Fixed Left Icon Rail (Selalu terlihat saat scroll di desktop) -->
+    <aside class="hidden lg:flex fixed top-16 left-0 bottom-0 w-16 z-30 flex-col items-center justify-between py-4 v14-surface border-t-0">
+      <div class="flex flex-col items-center gap-1.5 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-full border border-slate-200/70 dark:border-slate-700/70">
+        <button type="button" onclick="applyTheme('light')" class="w-9 h-9 rounded-full flex items-center justify-center text-sm hover:bg-white dark:hover:bg-slate-900 transition" title="Light Mode">☀️</button>
+        <button type="button" onclick="applyTheme('dark')" class="w-9 h-9 rounded-full flex items-center justify-center text-sm hover:bg-white dark:hover:bg-slate-900 transition" title="Dark Mode">🌙</button>
+      </div>
+
+      <div class="flex flex-col items-center gap-1.5">
+        <button type="button" onclick="switchTab('beranda')" data-nav="beranda" class="rail-btn w-10 h-10 rounded-xl flex items-center justify-center text-base transition" title="Beranda">🏠</button>
+        <button type="button" onclick="switchTab('karyawan')" data-nav="karyawan" data-nav-restricted="1" class="rail-btn w-10 h-10 rounded-xl flex items-center justify-center text-base transition" title="Data Karyawan">👥</button>
+        <button type="button" onclick="switchTab('absensi')" data-nav="absensi" data-nav-restricted="1" class="rail-btn w-10 h-10 rounded-xl flex items-center justify-center text-base transition" title="Data Absensi">📅</button>
+        <button type="button" onclick="switchTab('rekap')" data-nav="rekap" data-nav-restricted="1" class="rail-btn w-10 h-10 rounded-xl flex items-center justify-center text-base transition" title="Rekapitulasi">📊</button>
+        <button type="button" onclick="switchTab('permintaan')" data-nav="permintaan" data-nav-restricted="1" class="rail-btn w-10 h-10 rounded-xl flex items-center justify-center text-base transition" title="Permintaan ACC">📝</button>
+        <button type="button" onclick="switchTab('ai')" data-nav="ai" data-nav-restricted="1" class="rail-btn w-10 h-10 rounded-xl flex items-center justify-center text-base transition" title="CAPT AI">✨</button>
+        <button type="button" onclick="switchTab('upload')" data-nav="upload" data-nav-restricted="1" class="rail-btn w-10 h-10 rounded-xl flex items-center justify-center text-base transition" title="Drive &amp; Upload">☁️</button>
+      </div>
+
+      <div class="flex flex-col items-center gap-1.5">
+        <button type="button" onclick="openPinModal()" class="w-10 h-10 rounded-xl flex items-center justify-center text-base hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Pengaturan PIN">⚙️</button>
+        <button type="button" onclick="logoutSession()" class="w-10 h-10 rounded-xl flex items-center justify-center text-base text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition" title="Sign Out">↪</button>
+      </div>
+    </aside>
+
+    <!-- Main Canvas (offset top 64px & left 64px di desktop) -->
+    <main class="flex-1 pt-20 lg:pl-20 px-4 lg:px-6 pb-safe lg:pb-8 max-w-7xl w-full mx-auto space-y-4">
+      <div class="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 id="pageTitle" class="text-2xl font-extrabold tracking-tight transition-all">Overview</h2>
+          <p id="pageSubtitle" class="text-xs text-slate-500 dark:text-slate-400">104 Karyawan PPSU + 5 Koordinator • Kelurahan Klender</p>
+        </div>
+        <span id="activeUserBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-orange-500/10 text-orange-700 dark:text-orange-300 border border-orange-500/20">@yoga (Admin)</span>
+      </div>
+
+      <div id="viewerNotice" class="hidden bg-amber-50 dark:bg-amber-950/40 border border-amber-300/70 text-amber-900 dark:text-amber-200 rounded-2xl px-4 py-3 text-xs font-medium flex flex-wrap items-center justify-between gap-2">
+        <span>Akun <b>Viewer</b>: akses dibatasi untuk memantau ringkasan absen.</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-amber-200 dark:bg-amber-900 text-xs font-bold">Read Only</span>
+      </div>
+
+      <!-- Filter Bar -->
+      <section id="filterBar" class="v14-surface rounded-2xl p-3 shadow-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <div class="sm:col-span-6">
+            <input id="searchInput" type="text" placeholder="Cari nama PPSU / Koordinator..." class="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 transition" />
+          </div>
+          <div class="sm:col-span-3">
+            <select id="shiftFilter" class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 transition">
+              <option value="ALL">Semua Tim / Shift</option>
+            </select>
+          </div>
+          <div class="sm:col-span-3">
+            <input id="dateFilter" type="date" class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 transition" />
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: BERANDA -->
+      <section id="tab-beranda" class="tab-panel tab-enter space-y-4">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="v14-surface v14-card-hover rounded-2xl p-4 shadow-sm">
+            <p class="text-[11px] font-semibold text-slate-400 uppercase">Total PPSU</p>
+            <p id="kpiTotalPpsu" class="text-3xl font-extrabold mt-1">104</p>
+            <p class="text-[11px] text-slate-500 mt-1">+ 5 Koordinator</p>
+          </div>
+          <div class="v14-surface v14-card-hover rounded-2xl p-4 shadow-sm">
+            <p class="text-[11px] font-semibold text-emerald-600 uppercase">Hadir</p>
+            <p id="kpiHadir" class="text-3xl font-extrabold text-emerald-600 mt-1">0</p>
+            <p class="text-[11px] text-slate-500 mt-1">Tercatat masuk</p>
+          </div>
+          <div class="v14-surface v14-card-hover rounded-2xl p-4 shadow-sm">
+            <p class="text-[11px] font-semibold text-amber-600 uppercase">Terlambat</p>
+            <p id="kpiTelat" class="text-3xl font-extrabold text-amber-600 mt-1">0</p>
+            <p class="text-[11px] text-slate-500 mt-1">0 toleransi</p>
+          </div>
+          <div class="v14-surface v14-card-hover rounded-2xl p-4 shadow-sm">
+            <p class="text-[11px] font-semibold text-rose-600 uppercase">Alpha</p>
+            <p id="kpiAlpha" class="text-3xl font-extrabold text-rose-600 mt-1">0</p>
+            <p class="text-[11px] text-slate-500 mt-1">Perlu verifikasi</p>
+          </div>
         </div>
 
-        <div class="flex flex-col items-center gap-1.5">
-          <button type="button" onclick="switchTab('beranda')" data-nav="beranda" class="rail-btn w-10 h-10 rounded-xl flex items-center justify-center text-base transition" title="Beranda">🏠</button>
-          <button type="button" onclick="switchTab('karyawan')" data-nav="karyawan" data-nav-restricted="1" class="rail-btn w-10 h-10 rounded-xl flex items-center justify-center text-base transition" title="Data Karyawan">👥</button>
-          <button type="button" onclick="switchTab('absensi')" data-nav="absensi" data-nav-restricted="1" class="rail-btn w-10 h-10 rounded-xl flex items-center justify-center text-base transition" title="Data Absensi">📅</button>
-          <button type="button" onclick="switchTab('rekap')" data-nav="rekap" data-nav-restricted="1" class="rail-btn w-10 h-10 rounded-xl flex items-center justify-center text-base transition" title="Rekapitulasi">📊</button>
-          <button type="button" onclick="switchTab('permintaan')" data-nav="permintaan" data-nav-restricted="1" class="rail-btn w-10 h-10 rounded-xl flex items-center justify-center text-base transition" title="Permintaan ACC">📝</button>
-          <button type="button" onclick="switchTab('ai')" data-nav="ai" data-nav-restricted="1" class="rail-btn w-10 h-10 rounded-xl flex items-center justify-center text-base transition" title="CAPT AI">✨</button>
-          <button type="button" onclick="switchTab('upload')" data-nav="upload" data-nav-restricted="1" class="rail-btn w-10 h-10 rounded-xl flex items-center justify-center text-base transition" title="Drive &amp; Upload">☁️</button>
+        <div class="v14-surface rounded-2xl p-4 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold">Validasi Kuota Harian</h3>
+              <p id="validationMeta" class="text-xs text-slate-400">Memeriksa 104 PPSU &amp; 5 Koordinator.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span id="quotaPpsuBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800">PPSU: 0/104</span>
+              <span id="quotaKoorBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800">Koor: 0/5</span>
+              <span id="dupBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800">Duplikat: 0</span>
+            </div>
+          </div>
+          <div id="validationAlerts" class="space-y-2 text-xs"></div>
         </div>
 
-        <div class="flex flex-col items-center gap-1.5">
-          <button type="button" onclick="openPinModal()" class="w-10 h-10 rounded-xl flex items-center justify-center text-base hover:bg-slate-100 dark:hover:bg-slate-800" title="Pengaturan PIN">⚙️</button>
-          <button type="button" onclick="logoutSession()" class="w-10 h-10 rounded-xl flex items-center justify-center text-base text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50" title="Sign Out">↪</button>
-        </div>
-      </aside>
-
-      <!-- Main Canvas -->
-      <main class="flex-1 p-4 lg:p-6 pb-safe lg:pb-8 max-w-7xl w-full mx-auto space-y-4">
-        <div class="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 id="pageTitle" class="text-2xl font-extrabold tracking-tight">Overview</h2>
-            <p id="pageSubtitle" class="text-xs text-slate-500 dark:text-slate-400">104 Karyawan PPSU + 5 Koordinator • Kelurahan Klender</p>
-          </div>
-          <span id="activeUserBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-orange-500/10 text-orange-700 dark:text-orange-300 border border-orange-500/20">@yoga (Admin)</span>
-        </div>
-
-        <div id="viewerNotice" class="hidden bg-amber-50 dark:bg-amber-950/40 border border-amber-300/70 text-amber-900 dark:text-amber-200 rounded-2xl px-4 py-3 text-xs font-medium flex flex-wrap items-center justify-between gap-2">
-          <span>Akun <b>Viewer</b>: akses dibatasi untuk memantau ringkasan absen.</span>
-          <span class="px-2.5 py-0.5 rounded-full bg-amber-200 dark:bg-amber-900 text-xs font-bold">Read Only</span>
-        </div>
-
-        <!-- Filter Bar -->
-        <section id="filterBar" class="v14-surface rounded-2xl p-3 shadow-sm">
-          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-            <div class="sm:col-span-6">
-              <input id="searchInput" type="text" placeholder="Cari nama PPSU / Koordinator..." class="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
-            </div>
-            <div class="sm:col-span-3">
-              <select id="shiftFilter" class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
-                <option value="ALL">Semua Tim / Shift</option>
-              </select>
-            </div>
-            <div class="sm:col-span-3">
-              <input id="dateFilter" type="date" class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
-            </div>
-          </div>
-        </section>
-
-        <!-- TAB: BERANDA -->
-        <section id="tab-beranda" class="tab-panel space-y-4">
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div class="v14-surface rounded-2xl p-4 shadow-sm">
-              <p class="text-[11px] font-semibold text-slate-400 uppercase">Total PPSU</p>
-              <p id="kpiTotalPpsu" class="text-3xl font-extrabold mt-1">104</p>
-              <p class="text-[11px] text-slate-500 mt-1">+ 5 Koordinator</p>
-            </div>
-            <div class="v14-surface rounded-2xl p-4 shadow-sm">
-              <p class="text-[11px] font-semibold text-emerald-600 uppercase">Hadir</p>
-              <p id="kpiHadir" class="text-3xl font-extrabold text-emerald-600 mt-1">0</p>
-              <p class="text-[11px] text-slate-500 mt-1">Tercatat masuk</p>
-            </div>
-            <div class="v14-surface rounded-2xl p-4 shadow-sm">
-              <p class="text-[11px] font-semibold text-amber-600 uppercase">Terlambat</p>
-              <p id="kpiTelat" class="text-3xl font-extrabold text-amber-600 mt-1">0</p>
-              <p class="text-[11px] text-slate-500 mt-1">0 toleransi</p>
-            </div>
-            <div class="v14-surface rounded-2xl p-4 shadow-sm">
-              <p class="text-[11px] font-semibold text-rose-600 uppercase">Alpha</p>
-              <p id="kpiAlpha" class="text-3xl font-extrabold text-rose-600 mt-1">0</p>
-              <p class="text-[11px] text-slate-500 mt-1">Perlu verifikasi</p>
-            </div>
-          </div>
-
-          <div class="v14-surface rounded-2xl p-4 shadow-sm space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 class="text-sm font-bold">Validasi Kuota Harian</h3>
-                <p id="validationMeta" class="text-xs text-slate-400">Memeriksa 104 PPSU &amp; 5 Koordinator.</p>
-              </div>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span id="quotaPpsuBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800">PPSU: 0/104</span>
-                <span id="quotaKoorBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800">Koor: 0/5</span>
-                <span id="dupBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800">Duplikat: 0</span>
-              </div>
-            </div>
-            <div id="validationAlerts" class="space-y-2 text-xs"></div>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div class="lg:col-span-2 v14-surface rounded-2xl p-4 shadow-sm space-y-3">
-              <div class="flex items-center justify-between">
-                <h3 class="text-sm font-bold">Ringkasan per Tim</h3>
-                <span id="teamCountLabel" class="text-xs text-slate-400">9 Tim</span>
-              </div>
-              <div id="teamBars" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
-            </div>
-
-            <div id="pendingCardBeranda" class="v14-surface rounded-2xl p-4 shadow-sm flex flex-col justify-between">
-              <div>
-                <h3 class="text-sm font-bold">Permintaan Perubahan</h3>
-                <p class="text-xs text-slate-400 mt-0.5">Menunggu ACC Admin.</p>
-                <div id="pendingPreview" class="mt-3 space-y-2"></div>
-              </div>
-              <button type="button" onclick="switchTab('permintaan')" class="mt-4 w-full py-2 rounded-full bg-slate-900 dark:bg-orange-500 text-white text-xs font-bold">
-                Buka Antrean ACC
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <!-- TAB: DATA KARYAWAN -->
-        <section id="tab-karyawan" class="tab-panel hidden space-y-4">
-          <div class="v14-surface rounded-2xl p-4 shadow-sm">
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="text-sm font-bold">Koordinator</h3>
-              <span id="koorQuotaBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800">5</span>
-            </div>
-            <div id="koordinatorGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2"></div>
-          </div>
-          <div class="v14-surface rounded-2xl p-4 shadow-sm">
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="text-sm font-bold">Personel PPSU</h3>
-              <span id="ppsuQuotaBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800">104</span>
-            </div>
-            <div id="karyawanGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2"></div>
-          </div>
-        </section>
-
-        <!-- TAB: DATA ABSENSI -->
-        <section id="tab-absensi" class="tab-panel hidden space-y-3">
-          <div class="v14-surface rounded-2xl shadow-sm overflow-hidden">
-            <div class="px-4 py-3 border-b border-slate-200/70 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap gap-1.5" id="statusChips">
-                <button type="button" data-status="ALL" onclick="setStatusFilter('ALL')" class="status-chip px-3 py-1 rounded-full text-xs font-bold bg-slate-900 dark:bg-orange-500 text-white">Semua</button>
-                <button type="button" data-status="TELAT" onclick="setStatusFilter('TELAT')" class="status-chip px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800">Telat</button>
-                <button type="button" data-status="KOSONG" onclick="setStatusFilter('KOSONG')" class="status-chip px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800">Kosong</button>
-                <button type="button" data-status="ALPHA" onclick="setStatusFilter('ALPHA')" class="status-chip px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800">Alpha</button>
-                <button type="button" data-status="IZIN_GROUP" onclick="setStatusFilter('IZIN_GROUP')" class="status-chip px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800">Izin/Sakit/Cuti</button>
-              </div>
-              <span id="absensiCount" class="text-xs text-slate-400">0 baris</span>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-sm text-left">
-                <thead class="bg-slate-50 dark:bg-slate-900/60 text-xs uppercase text-slate-500 border-b border-slate-200/70 dark:border-slate-800">
-                  <tr>
-                    <th class="px-4 py-2.5">Nama</th>
-                    <th class="px-3 py-2.5">Tanggal</th>
-                    <th class="px-3 py-2.5">Tim</th>
-                    <th class="px-3 py-2.5">Masuk</th>
-                    <th class="px-3 py-2.5">Pulang</th>
-                    <th class="px-3 py-2.5">Status</th>
-                    <th id="absensiActionHeader" class="px-4 py-2.5 text-right">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody id="absensiTableBody" class="divide-y divide-slate-200/60 dark:divide-slate-800"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- TAB: REKAPITULASI -->
-        <section id="tab-rekap" class="tab-panel hidden space-y-3">
-          <div class="v14-surface rounded-2xl shadow-sm overflow-hidden">
-            <div class="px-4 py-3 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between">
-              <h3 class="text-sm font-bold">Rekapitulasi &amp; Skor Disiplin</h3>
-              <button type="button" onclick="exportRekapExcel()" class="px-3 py-1.5 rounded-full bg-emerald-600 text-white text-xs font-bold">Export .xlsx</button>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-sm text-left">
-                <thead class="bg-slate-50 dark:bg-slate-900/60 text-xs uppercase text-slate-500 border-b border-slate-200/70 dark:border-slate-800">
-                  <tr>
-                    <th class="px-4 py-2.5">Nama</th>
-                    <th class="px-3 py-2.5 text-center">Hadir</th>
-                    <th class="px-3 py-2.5 text-center">Telat</th>
-                    <th class="px-3 py-2.5 text-center">Kosong</th>
-                    <th class="px-3 py-2.5 text-center">Alpha</th>
-                    <th class="px-3 py-2.5 text-center">Izin</th>
-                    <th class="px-3 py-2.5 text-center">Skor</th>
-                  </tr>
-                </thead>
-                <tbody id="rekapTableBody" class="divide-y divide-slate-200/60 dark:divide-slate-800"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- TAB: PERMINTAAN -->
-        <section id="tab-permintaan" class="tab-panel hidden space-y-4">
-          <div id="approvalsList" class="space-y-2.5"></div>
-          <div class="v14-surface rounded-2xl p-4 shadow-sm space-y-2">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="lg:col-span-2 v14-surface rounded-2xl p-4 shadow-sm space-y-3">
             <div class="flex items-center justify-between">
-              <h3 class="text-sm font-bold">Audit Log</h3>
-              <span id="auditLogCount" class="text-xs text-slate-400">0 catatan</span>
+              <h3 class="text-sm font-bold">Ringkasan per Tim</h3>
+              <span id="teamCountLabel" class="text-xs text-slate-400">9 Tim</span>
             </div>
-            <div id="auditLogList" class="space-y-1.5 text-xs"></div>
-          </div>
-        </section>
-
-        <!-- TAB: AI & LAPORAN -->
-        <section id="tab-ai" class="tab-panel hidden space-y-4">
-          <div class="v14-surface rounded-2xl p-4 shadow-sm space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 class="text-sm font-bold">CAPT AI Voice Command</h3>
-                <p id="voiceStatusText" class="text-xs text-slate-400">Pindah tim atau cek absen lewat suara/teks.</p>
-              </div>
-              <div class="flex gap-2">
-                <button type="button" id="voiceRecordBtn" onclick="toggleVoiceRecording()" class="px-3 py-1.5 rounded-full bg-rose-600 text-white text-xs font-bold">🎤 Rekam</button>
-                <button type="button" onclick="executeVoiceCommand()" class="px-3 py-1.5 rounded-full bg-slate-900 dark:bg-orange-500 text-white text-xs font-bold">⚡ Jalankan</button>
-              </div>
-            </div>
-            <textarea id="voiceCommandInput" rows="2" placeholder="Contoh: Pindahin tim Yoga Aditama ke Piket Malam..." class="w-full p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm"></textarea>
-            <div id="voicePreviewResult" class="hidden p-3 rounded-xl bg-orange-500/10 text-xs"></div>
+            <div id="teamBars" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
           </div>
 
-          <div class="v14-surface rounded-2xl p-4 shadow-sm space-y-2">
-            <div class="flex items-center justify-between">
-              <p id="aiMemoryStats" class="text-xs text-slate-400">0 sesi latihan</p>
-              <div class="flex gap-2">
-                <button type="button" onclick="trainFromHistory(true)" class="px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-bold">Latih</button>
-                <button type="button" onclick="resetAiMemory()" class="px-3 py-1 rounded-full bg-slate-200 dark:bg-slate-700 text-xs font-bold">Reset</button>
-              </div>
+          <div id="pendingCardBeranda" class="v14-surface rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+            <div>
+              <h3 class="text-sm font-bold">Permintaan Perubahan</h3>
+              <p class="text-xs text-slate-400 mt-0.5">Menunggu ACC Admin.</p>
+              <div id="pendingPreview" class="mt-3 space-y-2"></div>
             </div>
-            <div id="aiInsightsList" class="text-xs"></div>
+            <button type="button" onclick="switchTab('permintaan')" class="mt-4 w-full py-2 rounded-full bg-slate-900 dark:bg-orange-500 text-white text-xs font-bold transition hover:opacity-95">
+              Buka Antrean ACC
+            </button>
           </div>
+        </div>
+      </section>
 
-          <div class="v14-surface rounded-2xl p-4 shadow-sm space-y-3">
-            <div class="flex flex-wrap gap-2">
-              <button type="button" onclick="buildWAreport(true)" class="px-3.5 py-1.5 rounded-full bg-orange-500 text-white text-xs font-bold">Perbarui WA</button>
-              <button type="button" onclick="copyWAreport()" class="px-3.5 py-1.5 rounded-full bg-emerald-600 text-white text-xs font-bold">Salin</button>
-              <button type="button" onclick="copyAnomalyQuick()" class="px-3.5 py-1.5 rounded-full bg-rose-600 text-white text-xs font-bold">Salin Anomali</button>
-            </div>
-            <textarea id="waReportBox" rows="7" class="w-full p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm"></textarea>
-            <div class="flex items-center justify-between text-xs text-slate-400">
-              <span>Riwayat Harian</span>
-              <span id="dailySummaryCount">0 hari</span>
-            </div>
-            <div id="dailySummaryList" class="space-y-2"></div>
+      <!-- TAB: DATA KARYAWAN -->
+      <section id="tab-karyawan" class="tab-panel hidden space-y-4">
+        <div class="v14-surface rounded-2xl p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold">Koordinator</h3>
+            <span id="koorQuotaBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800">5</span>
           </div>
-        </section>
+          <div id="koordinatorGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2"></div>
+        </div>
+        <div class="v14-surface rounded-2xl p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold">Personel PPSU</h3>
+            <span id="ppsuQuotaBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800">104</span>
+          </div>
+          <div id="karyawanGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2"></div>
+        </div>
+      </section>
 
-        <!-- TAB: DRIVE & UPLOAD -->
-        <section id="tab-upload" class="tab-panel hidden space-y-4">
-          <div class="v14-surface rounded-2xl p-5 shadow-sm space-y-3">
-            <h3 class="text-sm font-bold">Upload X105 / Excel / CSV</h3>
-            <label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-6 cursor-pointer hover:border-orange-500">
-              <span class="text-sm font-semibold">Pilih File (.xls, .xlsx, .csv)</span>
-              <input id="fileInput" type="file" accept=".xls,.xlsx,.csv" class="hidden" />
+      <!-- TAB: DATA ABSENSI -->
+      <section id="tab-absensi" class="tab-panel hidden space-y-3">
+        <div class="v14-surface rounded-2xl shadow-sm overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-200/70 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1.5" id="statusChips">
+              <button type="button" data-status="ALL" onclick="setStatusFilter('ALL')" class="status-chip px-3 py-1 rounded-full text-xs font-bold bg-slate-900 dark:bg-orange-500 text-white">Semua</button>
+              <button type="button" data-status="TELAT" onclick="setStatusFilter('TELAT')" class="status-chip px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800">Telat</button>
+              <button type="button" data-status="KOSONG" onclick="setStatusFilter('KOSONG')" class="status-chip px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800">Kosong</button>
+              <button type="button" data-status="ALPHA" onclick="setStatusFilter('ALPHA')" class="status-chip px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800">Alpha</button>
+              <button type="button" data-status="IZIN_GROUP" onclick="setStatusFilter('IZIN_GROUP')" class="status-chip px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800">Izin/Sakit/Cuti</button>
+            </div>
+            <span id="absensiCount" class="text-xs text-slate-400">0 baris</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 dark:bg-slate-900/60 text-xs uppercase text-slate-500 border-b border-slate-200/70 dark:border-slate-800">
+                <tr>
+                  <th class="px-4 py-2.5">Nama</th>
+                  <th class="px-3 py-2.5">Tanggal</th>
+                  <th class="px-3 py-2.5">Tim</th>
+                  <th class="px-3 py-2.5">Masuk</th>
+                  <th class="px-3 py-2.5">Pulang</th>
+                  <th class="px-3 py-2.5">Status</th>
+                  <th id="absensiActionHeader" class="px-4 py-2.5 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="absensiTableBody" class="divide-y divide-slate-200/60 dark:divide-slate-800"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: REKAPITULASI -->
+      <section id="tab-rekap" class="tab-panel hidden space-y-3">
+        <div class="v14-surface rounded-2xl shadow-sm overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between">
+            <h3 class="text-sm font-bold">Rekapitulasi &amp; Skor Disiplin</h3>
+            <button type="button" onclick="exportRekapExcel()" class="px-3 py-1.5 rounded-full bg-emerald-600 text-white text-xs font-bold">Export .xlsx</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 dark:bg-slate-900/60 text-xs uppercase text-slate-500 border-b border-slate-200/70 dark:border-slate-800">
+                <tr>
+                  <th class="px-4 py-2.5">Nama</th>
+                  <th class="px-3 py-2.5 text-center">Hadir</th>
+                  <th class="px-3 py-2.5 text-center">Telat</th>
+                  <th class="px-3 py-2.5 text-center">Kosong</th>
+                  <th class="px-3 py-2.5 text-center">Alpha</th>
+                  <th class="px-3 py-2.5 text-center">Izin</th>
+                  <th class="px-3 py-2.5 text-center">Skor</th>
+                </tr>
+              </thead>
+              <tbody id="rekapTableBody" class="divide-y divide-slate-200/60 dark:divide-slate-800"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: PERMINTAAN -->
+      <section id="tab-permintaan" class="tab-panel hidden space-y-4">
+        <div id="approvalsList" class="space-y-2.5"></div>
+        <div class="v14-surface rounded-2xl p-4 shadow-sm space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold">Audit Log</h3>
+            <span id="auditLogCount" class="text-xs text-slate-400">0 catatan</span>
+          </div>
+          <div id="auditLogList" class="space-y-1.5 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- TAB: AI & LAPORAN -->
+      <section id="tab-ai" class="tab-panel hidden space-y-4">
+        <div class="v14-surface rounded-2xl p-4 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold">CAPT AI Voice Command</h3>
+              <p id="voiceStatusText" class="text-xs text-slate-400">Pindah tim atau cek absen lewat suara/teks.</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" id="voiceRecordBtn" onclick="toggleVoiceRecording()" class="px-3 py-1.5 rounded-full bg-rose-600 text-white text-xs font-bold">🎤 Rekam</button>
+              <button type="button" onclick="executeVoiceCommand()" class="px-3 py-1.5 rounded-full bg-slate-900 dark:bg-orange-500 text-white text-xs font-bold">⚡ Jalankan</button>
+            </div>
+          </div>
+          <textarea id="voiceCommandInput" rows="2" placeholder="Contoh: Pindahin tim Yoga Aditama ke Piket Malam..." class="w-full p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm"></textarea>
+          <div id="voicePreviewResult" class="hidden p-3 rounded-xl bg-orange-500/10 text-xs"></div>
+        </div>
+
+        <div class="v14-surface rounded-2xl p-4 shadow-sm space-y-2">
+          <div class="flex items-center justify-between">
+            <p id="aiMemoryStats" class="text-xs text-slate-400">0 sesi latihan</p>
+            <div class="flex gap-2">
+              <button type="button" onclick="trainFromHistory(true)" class="px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-bold">Latih</button>
+              <button type="button" onclick="resetAiMemory()" class="px-3 py-1 rounded-full bg-slate-200 dark:bg-slate-700 text-xs font-bold">Reset</button>
+            </div>
+          </div>
+          <div id="aiInsightsList" class="text-xs"></div>
+        </div>
+
+        <div class="v14-surface rounded-2xl p-4 shadow-sm space-y-3">
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="buildWAreport(true)" class="px-3.5 py-1.5 rounded-full bg-orange-500 text-white text-xs font-bold">Perbarui WA</button>
+            <button type="button" onclick="copyWAreport()" class="px-3.5 py-1.5 rounded-full bg-emerald-600 text-white text-xs font-bold">Salin</button>
+            <button type="button" onclick="copyAnomalyQuick()" class="px-3.5 py-1.5 rounded-full bg-rose-600 text-white text-xs font-bold">Salin Anomali</button>
+          </div>
+          <textarea id="waReportBox" rows="7" class="w-full p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm"></textarea>
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span>Riwayat Harian</span>
+            <span id="dailySummaryCount">0 hari</span>
+          </div>
+          <div id="dailySummaryList" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- TAB: DRIVE & UPLOAD -->
+      <section id="tab-upload" class="tab-panel hidden space-y-4">
+        <div class="v14-surface rounded-2xl p-5 shadow-sm space-y-3">
+          <h3 class="text-sm font-bold">Upload X105 / Excel / CSV</h3>
+          <label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-6 cursor-pointer hover:border-orange-500 transition">
+            <span class="text-sm font-semibold">Pilih File (.xls, .xlsx, .csv)</span>
+            <input id="fileInput" type="file" accept=".xls,.xlsx,.csv" class="hidden" />
+          </label>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="loadSampleData()" class="px-4 py-2 rounded-full bg-slate-900 dark:bg-orange-500 text-white text-xs font-bold">Data Contoh</button>
+            <button type="button" onclick="exportRekapExcel()" class="px-4 py-2 rounded-full bg-emerald-600 text-white text-xs font-bold">Export .xlsx</button>
+            <button type="button" onclick="downloadBackupJson()" class="px-4 py-2 rounded-full bg-slate-700 text-white text-xs font-bold">Backup JSON</button>
+            <label class="px-4 py-2 rounded-full bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer">
+              Restore JSON
+              <input id="restoreJsonInput" type="file" accept=".json,application/json" class="hidden" />
             </label>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" onclick="loadSampleData()" class="px-4 py-2 rounded-full bg-slate-900 dark:bg-orange-500 text-white text-xs font-bold">Data Contoh</button>
-              <button type="button" onclick="exportRekapExcel()" class="px-4 py-2 rounded-full bg-emerald-600 text-white text-xs font-bold">Export .xlsx</button>
-              <button type="button" onclick="downloadBackupJson()" class="px-4 py-2 rounded-full bg-slate-700 text-white text-xs font-bold">Backup JSON</button>
-              <label class="px-4 py-2 rounded-full bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer">
-                Restore JSON
-                <input id="restoreJsonInput" type="file" accept=".json,application/json" class="hidden" />
-              </label>
-            </div>
           </div>
+        </div>
 
-          <div class="v14-surface rounded-2xl p-5 shadow-sm space-y-3">
-            <h3 class="text-sm font-bold">Sinkronisasi Google Drive</h3>
-            <input id="driveWebhookUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm" />
-            <div class="flex flex-wrap gap-2">
-              <button type="button" onclick="saveDriveConfig()" class="px-4 py-2 rounded-full bg-slate-800 text-white text-xs font-bold">Simpan URL</button>
-              <button type="button" onclick="syncToDrive()" class="px-4 py-2 rounded-full bg-orange-500 text-white text-xs font-bold">Simpan ke Drive</button>
-              <button type="button" onclick="loadFromDrive()" class="px-4 py-2 rounded-full bg-indigo-600 text-white text-xs font-bold">Muat dari Drive</button>
-            </div>
+        <div class="v14-surface rounded-2xl p-5 shadow-sm space-y-3">
+          <h3 class="text-sm font-bold">Sinkronisasi Google Drive</h3>
+          <input id="driveWebhookUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm" />
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="saveDriveConfig()" class="px-4 py-2 rounded-full bg-slate-800 text-white text-xs font-bold">Simpan URL</button>
+            <button type="button" onclick="syncToDrive()" class="px-4 py-2 rounded-full bg-orange-500 text-white text-xs font-bold">Simpan ke Drive</button>
+            <button type="button" onclick="loadFromDrive()" class="px-4 py-2 rounded-full bg-indigo-600 text-white text-xs font-bold">Muat dari Drive</button>
           </div>
-        </section>
-      </main>
-    </div>
+        </div>
+      </section>
+    </main>
   </div>
 
   <!-- Mobile Bottom Nav -->
@@ -519,7 +525,7 @@
   </nav>
 
   <!-- Modal Detail Karyawan -->
-  <div id="employeeModal" class="fixed inset-0 z-[1100] hidden bg-slate-950/60 flex items-center justify-center p-4">
+  <div id="employeeModal" class="fixed inset-0 z-[1100] hidden bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4">
     <div class="v14-surface w-full max-w-md rounded-3xl shadow-2xl p-5 space-y-3 animate-slide-up">
       <div class="flex items-start justify-between gap-2">
         <div>
@@ -531,24 +537,40 @@
       <div id="empModalBody" class="text-xs"></div>
       <div class="flex gap-2 pt-1">
         <button type="button" onclick="closeEmployeeModal()" class="flex-1 py-2 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold">Tutup</button>
-        <button type="button" id="empModalEditBtn" class="flex-1 py-2 rounded-full bg-orange-500 text-white text-xs font-bold">Edit</button>
+        <button type="button" id="empModalEditBtn" class="flex-1 py-2 rounded-full bg-orange-500 text-white text-xs font-bold">Edit Absen</button>
       </div>
     </div>
   </div>
 
-  <!-- Modal Edit -->
-  <div id="editModal" class="fixed inset-0 z-[1100] hidden bg-slate-950/60 flex items-center justify-center p-4">
+  <!-- Modal Edit (Tim, Jam Masuk, Jam Pulang, Status) -->
+  <div id="editModal" class="fixed inset-0 z-[1100] hidden bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4">
     <div class="v14-surface w-full max-w-md rounded-3xl shadow-2xl p-5 space-y-3 animate-slide-up">
-      <h3 id="modalTitle" class="text-base font-extrabold">Edit Status &amp; Tim</h3>
-      <select id="modalTim" class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm"></select>
-      <select id="modalStatus" class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm">
-        <option value="">Normal (Sesuai Mesin)</option>
-        <option value="SAKIT">SAKIT</option>
-        <option value="IZIN">IZIN</option>
-        <option value="CUTI">CUTI</option>
-        <option value="LIBUR">LIBUR</option>
-      </select>
-      <textarea id="modalReason" rows="2" placeholder="Alasan..." class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm"></textarea>
+      <h3 id="modalTitle" class="text-base font-extrabold">Edit Absensi &amp; Tim</h3>
+      <div>
+        <label for="modalTim" class="block text-[11px] font-semibold text-slate-500 mb-1">Tim / Shift</label>
+        <select id="modalTim" class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm"></select>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label for="modalMasuk" class="block text-[11px] font-semibold text-slate-500 mb-1">Jam Masuk</label>
+          <input id="modalMasuk" type="time" step="60" class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold" />
+        </div>
+        <div>
+          <label for="modalPulang" class="block text-[11px] font-semibold text-slate-500 mb-1">Jam Pulang</label>
+          <input id="modalPulang" type="time" step="60" class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold" />
+        </div>
+      </div>
+      <div>
+        <label for="modalStatus" class="block text-[11px] font-semibold text-slate-500 mb-1">Override Status</label>
+        <select id="modalStatus" class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm">
+          <option value="">Otomatis (Dari Jam Masuk/Pulang)</option>
+          <option value="SAKIT">SAKIT</option>
+          <option value="IZIN">IZIN</option>
+          <option value="CUTI">CUTI</option>
+          <option value="LIBUR">LIBUR</option>
+        </select>
+      </div>
+      <textarea id="modalReason" rows="2" placeholder="Alasan perubahan jam/status..." class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm"></textarea>
       <div class="flex gap-2">
         <button type="button" onclick="closeEditModal()" class="flex-1 py-2 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold">Batal</button>
         <button type="button" onclick="submitEditModal()" class="flex-1 py-2 rounded-full bg-orange-500 text-white text-xs font-bold">Simpan</button>
@@ -557,7 +579,7 @@
   </div>
 
   <!-- Modal Ganti PIN -->
-  <div id="pinModal" class="fixed inset-0 z-[1120] hidden bg-slate-950/60 flex items-center justify-center p-4">
+  <div id="pinModal" class="fixed inset-0 z-[1120] hidden bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4">
     <div class="v14-surface w-full max-w-sm rounded-3xl shadow-2xl p-5 space-y-3 animate-slide-up">
       <h3 class="text-base font-extrabold">Ganti PIN Akun Aktif</h3>
       <input id="newPinInput" type="password" inputmode="numeric" placeholder="PIN baru (min. 4 digit)" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm" />
@@ -570,7 +592,7 @@
   </div>
 
   <!-- Modal Lupa / Reset PIN -->
-  <div id="forgotPinModal" class="fixed inset-0 z-[1160] hidden bg-slate-950/70 flex items-center justify-center p-4">
+  <div id="forgotPinModal" class="fixed inset-0 z-[1160] hidden bg-slate-950/70 backdrop-blur-[2px] flex items-center justify-center p-4">
     <div class="v14-surface w-full max-w-md rounded-3xl shadow-2xl p-6 space-y-4 animate-slide-up">
       <div class="flex items-start justify-between gap-2">
         <div>
@@ -586,9 +608,9 @@
       </div>
 
       <form id="forgotPinForm" onsubmit="handleForgotPinSubmit(event)" class="space-y-3">
-        <input id="resetUsername" type="text" placeholder="Username (yoga / reza)" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm" />
+        <input id="resetUsername" type="text" placeholder="Username petugas" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm" />
         <div id="resetCodeGroup">
-          <input id="resetRecoveryCode" type="text" placeholder="Kode Pemulihan (mis. YOGA-RECOVER-2026)" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm uppercase" />
+          <input id="resetRecoveryCode" type="text" placeholder="Kode Pemulihan" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm uppercase" />
         </div>
         <div id="resetEmailGroup" class="hidden space-y-2">
           <input id="resetOtpWebhookUrl" type="url" placeholder="URL Apps Script OTP (Gmail)" class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs" />
@@ -637,7 +659,7 @@
     const PPSU_SET = new Set(MASTER_KARYAWAN.map(n => n.toUpperCase()));
 
     let state = { authenticated: false, role: 'VIEWER', username: 'viewer', displayName: 'Viewer', rows: [], approvals: [], auditLogs: [], activeTab: 'beranda', statusFilter: 'ALL', editingId: null, aiMemory: { trainedCount: 0 } };
-    let currentResetMethod = 'code', simulatedOtpState = { username: null, otp: null, expiresAt: 0 }, voiceRecognition = null, isVoiceRecording = false;
+    let currentResetMethod = 'code', simulatedOtpState = { username: null, otp: null, expiresAt: 0 }, brandTapCount = 0;
 
     function applyTheme(theme) {
       const dark = theme === 'dark';
@@ -650,6 +672,19 @@
       if (!el) return;
       if (typeof force === 'boolean') el.classList.toggle('hidden', !force);
       else el.classList.toggle('hidden');
+    }
+
+    function toggleStaffAuthDrawer(forceOpen) {
+      const drawer = document.getElementById('staffAuthDrawer');
+      if (!drawer) return;
+      const nextOpen = typeof forceOpen === 'boolean' ? forceOpen : drawer.classList.contains('hidden');
+      drawer.classList.toggle('hidden', !nextOpen);
+      document.getElementById('staffDrawerToggleLabel').textContent = nextOpen ? 'Sembunyikan Akses Petugas' : 'Akses Petugas (Admin / Asisten)';
+      if (nextOpen) document.getElementById('loginUsername')?.focus();
+    }
+    function handleSecretBrandTap() {
+      brandTapCount++;
+      if (brandTapCount >= 3) { brandTapCount = 0; toggleStaffAuthDrawer(true); showToast('Panel petugas dibuka.', '🔐'); }
     }
 
     function getAuthConfig() {
@@ -677,21 +712,20 @@
       document.getElementById('signUpForm').classList.toggle('hidden', !up);
     }
     function togglePasswordVisibility(id, btn) { const el = document.getElementById(id); el.type = el.type === 'password' ? 'text' : 'password'; btn.textContent = el.type === 'password' ? 'Tampilkan' : 'Sembunyikan'; }
-    function prefillDemoUser(u) { document.getElementById('loginUsername').value = u; document.getElementById('loginPin').value = u === 'yoga' ? '1234' : u === 'reza' ? '5678' : ''; }
-    function quickViewerSignIn() { const cfg = getAuthConfig(); cfg.sessionUsername = 'viewer'; saveAuthConfig(cfg); enterAuthenticatedSession('viewer', cfg.users.viewer); }
+    function quickViewerSignIn() { const cfg = getAuthConfig(); cfg.sessionUsername = 'viewer'; saveAuthConfig(cfg); enterAuthenticatedSession('viewer', cfg.users.viewer); showToast('Masuk sebagai Viewer.', '👀'); }
     function handleSignInSubmit(ev) {
       ev.preventDefault();
       const u = document.getElementById('loginUsername').value.trim().toLowerCase(), p = document.getElementById('loginPin').value.trim(), cfg = getAuthConfig(), user = cfg.users[u];
-      if (!user || (user.role !== 'VIEWER' && p !== user.pin)) { showToast('Username atau PIN salah.', '🔒', true); return; }
+      if (!user || user.role === 'VIEWER' || p !== user.pin) { showToast('Username atau PIN petugas salah.', '🔒', true); return; }
       cfg.sessionUsername = u; saveAuthConfig(cfg); enterAuthenticatedSession(u, user); showToast(`Selamat datang, ${user.displayName}!`, '🔐');
     }
     function handleSignUpSubmit(ev) {
       ev.preventDefault();
-      const displayName = document.getElementById('regDisplayName').value.trim(), u = document.getElementById('regUsername').value.trim().toLowerCase().replace(/[^a-z0-9._-]/g, ''), email = document.getElementById('regEmail').value.trim().toLowerCase(), role = document.getElementById('regRole').value === 'ASSISTANT' ? 'ASSISTANT' : 'VIEWER', pin = document.getElementById('regPin').value.trim();
-      if (!displayName || u.length < 3 || (role !== 'VIEWER' && pin.length < 4)) { showToast('Lengkapi data akun.', '⚠️', true); return; }
+      const displayName = document.getElementById('regDisplayName').value.trim(), u = document.getElementById('regUsername').value.trim().toLowerCase().replace(/[^a-z0-9._-]/g, ''), email = document.getElementById('regEmail').value.trim().toLowerCase(), pin = document.getElementById('regPin').value.trim();
+      if (!displayName || u.length < 3 || pin.length < 4) { showToast('Lengkapi nama, username, dan PIN min. 4 digit.', '⚠️', true); return; }
       const cfg = getAuthConfig();
       if (cfg.users[u]) { showToast('Username sudah dipakai.', '⚠️', true); return; }
-      const user = { displayName, role, pin: role === 'VIEWER' ? '' : pin, email, recoveryCode: `${u.toUpperCase()}-REC-${Math.floor(1000 + Math.random() * 9000)}` };
+      const user = { displayName, role: 'ASSISTANT', pin, email, recoveryCode: `${u.toUpperCase()}-REC-${Math.floor(1000 + Math.random() * 9000)}` };
       cfg.users[u] = user; cfg.sessionUsername = u; saveAuthConfig(cfg); enterAuthenticatedSession(u, user);
     }
     function enterAuthenticatedSession(u, user) {
@@ -703,6 +737,7 @@
     }
     function logoutSession() {
       const cfg = getAuthConfig(); cfg.sessionUsername = null; saveAuthConfig(cfg);
+      toggleStaffAuthDrawer(false);
       document.getElementById('appShell').classList.add('hidden'); document.getElementById('mobileBottomNav').classList.add('hidden'); document.getElementById('loginScreen').classList.remove('hidden');
     }
     function openPinModal() {
@@ -761,7 +796,7 @@
     function showToast(msg, icon = '✅', isErr = false) {
       const el = document.getElementById('toast'), inner = document.getElementById('toastInner');
       document.getElementById('toastMessage').textContent = msg; document.getElementById('toastIcon').textContent = icon;
-      inner.className = isErr ? 'bg-rose-700 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3' : 'bg-slate-900 dark:bg-slate-800 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 border border-slate-700';
+      inner.className = isErr ? 'bg-rose-700 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 animate-slide-up' : 'bg-slate-900 dark:bg-slate-800 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 border border-slate-700 animate-slide-up';
       el.classList.remove('hidden'); clearTimeout(window.__tt); window.__tt = setTimeout(() => el.classList.add('hidden'), 3000);
     }
     function parseMinutes(hhmm) { const m = String(hhmm || '').trim().match(/^(\d{1,2})[:.](\d{2})/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
@@ -811,13 +846,14 @@
     function switchTab(tab, silent = false) {
       if (!isPrivilegedRole() && tab !== 'beranda') { tab = 'beranda'; if (!silent) showToast('Akses Viewer hanya Overview.', '🔒', true); }
       state.activeTab = tab;
-      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
-      document.getElementById(`tab-${tab}`)?.classList.remove('hidden');
+      document.querySelectorAll('.tab-panel').forEach(el => { el.classList.add('hidden'); el.classList.remove('tab-enter'); });
+      const activeEl = document.getElementById(`tab-${tab}`);
+      if (activeEl) { activeEl.classList.remove('hidden'); void activeEl.offsetWidth; activeEl.classList.add('tab-enter'); }
       const titles = { beranda: 'Overview', karyawan: 'Karyawan', absensi: 'Absensi', rekap: 'Rekapitulasi', permintaan: 'Permintaan ACC', ai: 'AI & Laporan', upload: 'Drive & Upload' };
       document.getElementById('pageTitle').textContent = titles[tab] || 'Overview';
-      document.querySelectorAll('.top-pill').forEach(b => b.className = b.dataset.nav === tab ? 'top-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-white dark:bg-slate-900 shadow-sm flex items-center gap-1.5' : 'top-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-1.5');
-      document.querySelectorAll('.rail-btn').forEach(b => b.className = b.dataset.nav === tab ? 'rail-btn w-10 h-10 rounded-xl flex items-center justify-center text-base bg-orange-500 text-white shadow-sm' : 'rail-btn w-10 h-10 rounded-xl flex items-center justify-center text-base text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800');
-      document.querySelectorAll('.mob-btn').forEach(b => b.className = b.dataset.nav === tab ? 'mob-btn flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[10px] font-bold bg-orange-500 text-white' : 'mob-btn flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[10px] font-bold text-slate-500');
+      document.querySelectorAll('.top-pill').forEach(b => b.className = b.dataset.nav === tab ? 'top-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-white dark:bg-slate-900 shadow-sm flex items-center gap-1.5 transition' : 'top-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-1.5 transition');
+      document.querySelectorAll('.rail-btn').forEach(b => b.className = b.dataset.nav === tab ? 'rail-btn w-10 h-10 rounded-xl flex items-center justify-center text-base bg-orange-500 text-white shadow-sm transition' : 'rail-btn w-10 h-10 rounded-xl flex items-center justify-center text-base text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition');
+      document.querySelectorAll('.mob-btn').forEach(b => b.className = b.dataset.nav === tab ? 'mob-btn flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[10px] font-bold bg-orange-500 text-white transition' : 'mob-btn flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[10px] font-bold text-slate-500 transition');
       applyRolePermissions();
     }
     function setStatusFilter(st) { state.statusFilter = st; renderAll(); }
@@ -851,13 +887,13 @@
 
       const teamMap = {}; OFFICIAL_TEAMS.forEach(t => teamMap[t] = 0);
       rows.forEach(r => { const c = getShiftRule(r.tim).category; teamMap[c] = (teamMap[c] || 0) + 1; });
-      document.getElementById('teamBars').innerHTML = OFFICIAL_TEAMS.map(t => `<div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 text-xs"><span class="font-semibold">${t}</span><span class="font-extrabold text-orange-600">${teamMap[t]}</span></div>`).join('');
+      document.getElementById('teamBars').innerHTML = OFFICIAL_TEAMS.map(t => `<div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 text-xs transition hover:border-orange-500/50"><span class="font-semibold">${t}</span><span class="font-extrabold text-orange-600">${teamMap[t]}</span></div>`).join('');
 
-      document.getElementById('koordinatorGrid').innerHTML = MASTER_KOORDINATOR.filter(n => !q || n.toLowerCase().includes(q)).map((n, i) => `<button type="button" onclick="openEmployeeModal('${n.replace(/'/g,"\\'")}')" class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 text-xs font-bold text-left">${i + 1}. ${n}</button>`).join('');
-      document.getElementById('karyawanGrid').innerHTML = MASTER_KARYAWAN.filter(n => !q || n.toLowerCase().includes(q)).map((n, i) => `<button type="button" onclick="openEmployeeModal('${n.replace(/'/g,"\\'")}')" class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 text-xs font-semibold text-left">${i + 1}. ${n}</button>`).join('');
+      document.getElementById('koordinatorGrid').innerHTML = MASTER_KOORDINATOR.filter(n => !q || n.toLowerCase().includes(q)).map((n, i) => `<button type="button" onclick="openEmployeeModal('${n.replace(/'/g,"\\'")}')" class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 text-xs font-bold text-left transition hover:border-orange-500/60">${i + 1}. ${n}</button>`).join('');
+      document.getElementById('karyawanGrid').innerHTML = MASTER_KARYAWAN.filter(n => !q || n.toLowerCase().includes(q)).map((n, i) => `<button type="button" onclick="openEmployeeModal('${n.replace(/'/g,"\\'")}')" class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 text-xs font-semibold text-left transition hover:border-orange-500/60">${i + 1}. ${n}</button>`).join('');
 
       document.getElementById('absensiCount').textContent = `${rows.length} baris`;
-      document.getElementById('absensiTableBody').innerHTML = rows.slice(0, 120).map(r => `<tr><td class="px-4 py-2 font-bold">${r.nama}</td><td class="px-3 py-2 text-xs">${r.tanggal}</td><td class="px-3 py-2 text-xs">${r.tim}</td><td class="px-3 py-2 text-xs">${r.masuk || '-'}</td><td class="px-3 py-2 text-xs">${r.pulang || '-'}</td><td class="px-3 py-2 text-xs font-bold">${r.status}</td>${priv ? `<td class="px-4 py-2 text-right"><button type="button" onclick="openEditModal(${r.id})" class="text-xs font-bold text-orange-600 hover:underline">Edit</button></td>` : ''}</tr>`).join('');
+      document.getElementById('absensiTableBody').innerHTML = rows.slice(0, 120).map(r => `<tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition"><td class="px-4 py-2 font-bold">${r.nama}</td><td class="px-3 py-2 text-xs">${r.tanggal}</td><td class="px-3 py-2 text-xs">${r.tim}</td><td class="px-3 py-2 text-xs font-semibold">${r.masuk || '-'}</td><td class="px-3 py-2 text-xs font-semibold">${r.pulang || '-'}</td><td class="px-3 py-2 text-xs font-bold">${r.status}</td>${priv ? `<td class="px-4 py-2 text-right"><button type="button" onclick="openEditModal(${r.id})" class="text-xs font-bold text-orange-600 hover:underline">Edit</button></td>` : ''}</tr>`).join('');
 
       document.getElementById('rekapTableBody').innerHTML = [...MASTER_KOORDINATOR, ...MASTER_KARYAWAN].slice(0, 120).map(nama => {
         const rs = state.rows.filter(r => r.nama === nama), hadir = rs.filter(r => ['HADIR','TELAT'].includes(r.status)).length, telat = rs.filter(r => r.status === 'TELAT').length, alpha = rs.filter(r => r.status === 'ALPHA').length;
@@ -876,7 +912,7 @@
       const r = state.rows.find(x => x.nama === nama);
       document.getElementById('empModalName').textContent = nama;
       document.getElementById('empModalRole').textContent = KOOR_SET.has(nama) ? 'Koordinator' : 'PPSU';
-      document.getElementById('empModalBody').innerHTML = r ? `Tim: <b>${r.tim}</b> • Masuk: <b>${r.masuk || '-'}</b> • Status: <b>${r.status}</b>` : 'Belum ada data.';
+      document.getElementById('empModalBody').innerHTML = r ? `Tim: <b>${r.tim}</b> • Masuk: <b>${r.masuk || '-'}</b> • Pulang: <b>${r.pulang || '-'}</b> • Status: <b>${r.status}</b>` : 'Belum ada data.';
       const btn = document.getElementById('empModalEditBtn');
       btn.classList.toggle('hidden', !(isPrivilegedRole() && r));
       if (r) btn.onclick = () => { closeEmployeeModal(); openEditModal(r.id); };
@@ -884,11 +920,14 @@
     }
     function closeEmployeeModal() { document.getElementById('employeeModal').classList.add('hidden'); }
     function openEditModal(id) {
+      if (!isPrivilegedRole()) return;
       const r = state.rows.find(x => x.id === id); if (!r) return;
       state.editingId = id;
       document.getElementById('modalTitle').textContent = `Edit: ${r.nama}`;
       document.getElementById('modalTim').innerHTML = Object.keys(SHIFT_RULES).map(k => `<option value="${k}">${k}</option>`).join('');
       document.getElementById('modalTim').value = SHIFT_RULES[r.tim] ? r.tim : 'PPSU GROUP';
+      document.getElementById('modalMasuk').value = r.masuk || '';
+      document.getElementById('modalPulang').value = r.pulang || '';
       document.getElementById('modalStatus').value = ['SAKIT','IZIN','CUTI','LIBUR'].includes(r.status) ? r.status : '';
       document.getElementById('modalReason').value = r.catatan || '';
       document.getElementById('editModal').classList.remove('hidden');
@@ -896,16 +935,26 @@
     function closeEditModal() { document.getElementById('editModal').classList.add('hidden'); }
     function submitEditModal() {
       const r = state.rows.find(x => x.id === state.editingId); if (!r) return;
-      const tim = document.getElementById('modalTim').value, st = document.getElementById('modalStatus').value, reason = document.getElementById('modalReason').value.trim();
-      const computed = st || evaluateAttendance({ ...r, tim, status: '' }).status;
-      if (state.role === 'ASSISTANT') state.approvals.unshift({ id: Date.now(), rowId: r.id, nama: r.nama, newStatus: `${tim} • ${computed}`, newTim: tim, newRawStatus: st, status: 'PENDING' });
-      else { r.tim = tim; r.status = computed; r.catatan = reason; }
-      state.auditLogs.unshift({ ts: new Date().toLocaleTimeString('id-ID'), nama: r.nama, toStatus: `${tim} • ${computed}` });
-      saveState(); renderAll(); closeEditModal(); showToast('Tersimpan!', '✅');
+      const tim = document.getElementById('modalTim').value;
+      const masuk = document.getElementById('modalMasuk').value.trim();
+      const pulang = document.getElementById('modalPulang').value.trim();
+      const st = document.getElementById('modalStatus').value;
+      const reason = document.getElementById('modalReason').value.trim();
+      const computed = st || evaluateAttendance({ ...r, tim, masuk, pulang, status: '' }).status;
+      if (state.role === 'ASSISTANT') {
+        state.approvals.unshift({ id: Date.now(), rowId: r.id, nama: r.nama, newStatus: `${tim} • ${masuk || '-'}–${pulang || '-'} • ${computed}`, newTim: tim, newMasuk: masuk, newPulang: pulang, newRawStatus: st, status: 'PENDING' });
+      } else {
+        r.tim = tim; r.masuk = masuk; r.pulang = pulang; r.status = computed; r.catatan = reason;
+      }
+      state.auditLogs.unshift({ ts: new Date().toLocaleTimeString('id-ID'), nama: r.nama, toStatus: `${tim} • ${masuk || '-'}–${pulang || '-'} • ${computed}` });
+      saveState(); renderAll(); closeEditModal(); showToast('Jam & status tersimpan!', '✅');
     }
     function decideApproval(id, d) {
       const a = state.approvals.find(x => x.id === id); if (!a) return; a.status = d;
-      if (d === 'APPROVED') { const r = state.rows.find(x => x.id === a.rowId); if (r) { r.tim = a.newTim; r.status = a.newRawStatus || evaluateAttendance({ ...r, status: '' }).status; } }
+      if (d === 'APPROVED') {
+        const r = state.rows.find(x => x.id === a.rowId);
+        if (r) { r.tim = a.newTim; r.masuk = a.newMasuk ?? r.masuk; r.pulang = a.newPulang ?? r.pulang; r.status = a.newRawStatus || evaluateAttendance({ ...r, status: '' }).status; }
+      }
       saveState(); renderAll();
     }
     function toggleVoiceRecording() { showToast('Gunakan input teks atau browser Web Speech.', '🎤'); }
@@ -940,6 +989,11 @@
     document.getElementById('restoreJsonInput').addEventListener('change', handleRestoreJson);
     ['searchInput','shiftFilter','dateFilter'].forEach(id => document.getElementById(id)?.addEventListener('input', renderAll));
     document.getElementById('mobileBottomNav').addEventListener('click', e => { const b = e.target.closest('.mob-btn'); if (b) switchTab(b.dataset.nav); });
+    document.addEventListener('keydown', e => {
+      if (e.altKey && e.key.toLowerCase() === 'l' && !document.getElementById('loginScreen').classList.contains('hidden')) {
+        e.preventDefault(); toggleStaffAuthDrawer(true);
+      }
+    });
 
     window.addEventListener('DOMContentLoaded', () => {
       applyTheme(localStorage.getItem(THEME_KEY) || 'light');
