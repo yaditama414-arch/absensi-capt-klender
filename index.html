@@ -1,4 +1,5 @@
-<!DOCTYPE html><html lang="id">
+<!DOCTYPE html>
+<html lang="id">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -7,8 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="ABSENSI CAPT" />
-  
-  <!-- PWA Manifest & Icons -->
+
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
@@ -164,17 +164,17 @@
             </div>
             <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
               <p class="text-xs font-bold text-emerald-800 uppercase">Hadir Hari Ini</p>
-              <p id="kpiHadir" class="text-3xl font-extrabold text-emerald-700 mt-1">17</p>
+              <p id="kpiHadir" class="text-3xl font-extrabold text-emerald-700 mt-1">0</p>
               <p class="text-[11px] text-emerald-700 mt-1">Tercatat masuk/kerja</p>
             </div>
             <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4">
               <p class="text-xs font-bold text-amber-800 uppercase">Terlambat</p>
-              <p id="kpiTelat" class="text-3xl font-extrabold text-amber-600 mt-1">3</p>
+              <p id="kpiTelat" class="text-3xl font-extrabold text-amber-600 mt-1">0</p>
               <p class="text-[11px] text-amber-700 mt-1">Langsung Terlambat (0 Toleransi)</p>
             </div>
             <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4">
               <p class="text-xs font-bold text-rose-800 uppercase">Tidak Hadir / Alpha</p>
-              <p id="kpiAlpha" class="text-3xl font-extrabold text-rose-600 mt-1">3</p>
+              <p id="kpiAlpha" class="text-3xl font-extrabold text-rose-600 mt-1">0</p>
               <p class="text-[11px] text-rose-700 mt-1">Perlu verifikasi</p>
             </div>
           </div>
@@ -206,7 +206,7 @@
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h3 class="text-sm font-extrabold text-cap-dark">Koordinator (Terpisah dari PPSU)</h3>
-              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">5 Koordinator</span>
+              <span id="koorQuotaBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">5 Koordinator</span>
             </div>
             <div id="koordinatorGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5"></div>
           </div>
@@ -276,7 +276,7 @@
           <div id="approvalsList" class="space-y-2.5"></div>
         </section>
 
-        <!-- TAB: CAP AI & LAPORAN -->
+        <!-- TAB: CAPT AI & LAPORAN -->
         <section id="tab-ai" class="tab-panel hidden space-y-4">
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -378,48 +378,38 @@
   <script>
     const MAX_PPSU_KLENDER = 104;
     const STORAGE_KEY = 'absensi_cap_klender_v2';
-    const AI_MEMORY_KEY = 'absensi_cap_ai_memory_v1';
+    const AI_MEMORY_KEY = 'absensi_cap_ai_memory_v2';
     const DRIVE_KEY = 'absensi_cap_drive_url_v1';
 
-    // 9 TIM UTAMA + PENATAAN PIKET SESUAI PERMINTAAN
     const SHIFT_RULES = {
-      // 1. TIM TAMAN
       'TIM TAMAN': { start: '07:00', end: '15:00', grace: 0, label: 'Taman (07-15)', category: 'TIM TAMAN' },
       'TIM TAMAN WEEKEND': { start: '07:00', end: '12:00', grace: 0, label: 'Taman WE (07-12)', category: 'TIM TAMAN' },
-      
-      // 2. PPSU GROUP (Termasuk Piket Pagi & Malam)
+
       'PPSU GROUP': { start: '07:00', end: '15:00', grace: 0, label: 'Group (07-15)', category: 'PPSU GROUP' },
       'PPSU GROUP WEEKEND': { start: '07:00', end: '12:00', grace: 0, label: 'Group WE (07-12)', category: 'PPSU GROUP' },
       'PIKET PAGI': { start: '07:00', end: '15:00', grace: 0, label: 'Piket Pagi (07-15)', category: 'PPSU GROUP' },
       'PIKET MALAM': { start: '15:00', end: '07:00', grace: 0, label: 'Piket Malam (15-07)', category: 'PPSU GROUP' },
-      
-      // 3. TIM JALUR (Termasuk Piket Jalur Sore & Malam)
+
       'TIM JALUR': { start: '05:30', end: '13:30', grace: 0, label: 'Jalur (05:30-13:30)', category: 'TIM JALUR' },
       'TIM JALUR WEEKEND': { start: '06:00', end: '12:00', grace: 0, label: 'Jalur WE (06-12)', category: 'TIM JALUR' },
       'PIKET JALUR SORE': { start: '15:00', end: '23:00', grace: 0, label: 'Pkt Jalur Sore (15-23)', category: 'TIM JALUR' },
       'PIKET JALUR MALAM': { start: '23:00', end: '07:00', grace: 0, label: 'Pkt Jalur Malam (23-07)', category: 'TIM JALUR' },
-      
-      // 4. TIM PTU
+
       'TIM PTU': { start: '07:00', end: '15:00', grace: 0, label: 'PTU (07-15)', category: 'TIM PTU' },
       'TIM PTU WEEKEND': { start: '07:00', end: '12:00', grace: 0, label: 'PTU WE (07-12)', category: 'TIM PTU' },
-      
-      // 5. TIM HILUX
+
       'TIM HILUX': { start: '07:00', end: '15:00', grace: 0, label: 'Hilux (07-15)', category: 'TIM HILUX' },
       'TIM HILUX WEEKEND': { start: '07:00', end: '12:00', grace: 0, label: 'Hilux WE (07-12)', category: 'TIM HILUX' },
-      
-      // 6. TIM GERMOR
+
       'TIM GERMOR': { start: '07:00', end: '15:00', grace: 0, label: 'Germor (07-15)', category: 'TIM GERMOR' },
       'TIM GERMOR WEEKEND': { start: '07:00', end: '12:00', grace: 0, label: 'Germor WE (07-12)', category: 'TIM GERMOR' },
-      
-      // 7. TIM KANTOR
+
       'TIM KANTOR': { start: '07:30', end: '16:00', grace: 0, label: 'Kantor (07:30-16)', category: 'TIM KANTOR' },
       'TIM KANTOR WEEKEND': { start: '07:30', end: '12:00', grace: 0, label: 'Kantor WE (07:30-12)', category: 'TIM KANTOR' },
-      
-      // 8. TIM QLUE
+
       'TIM QLUE': { start: '07:00', end: '15:00', grace: 0, label: 'Qlue (07-15)', category: 'TIM QLUE' },
       'TIM QLUE WEEKEND': { start: '07:00', end: '12:00', grace: 0, label: 'Qlue WE (07-12)', category: 'TIM QLUE' },
-      
-      // 9. TIM SABER
+
       'TIM SABER': { start: '07:00', end: '15:00', grace: 0, label: 'Saber (07-15)', category: 'TIM SABER' },
       'TIM SABER WEEKEND': { start: '07:00', end: '12:00', grace: 0, label: 'Saber WE (07-12)', category: 'TIM SABER' }
     };
@@ -525,7 +515,7 @@
 
     function getShiftRule(timStr, tanggalStr) {
       let t = String(timStr || 'PPSU GROUP').trim().toUpperCase();
-      
+
       let isWeekend = false;
       if (tanggalStr) {
         const d = new Date(tanggalStr);
@@ -629,11 +619,7 @@
     }
 
     function resetAiMemory() {
-      state.aiMemory = {
-        corrections: {},
-        teamBaselines: {},
-        trainedCount: 0
-      };
+      state.aiMemory = { corrections: {}, teamBaselines: {}, trainedCount: 0 };
       saveState();
       renderAiInsights();
       showToast('Memori CAPT AI direset ke default.', '🧹');
@@ -687,12 +673,10 @@
 
     function loadSampleData() {
       const today = new Date().toISOString().slice(0, 10);
-      
-      // Pembagian sampel data agar merata ke 9 Tim
-      state.rows = MASTER_KARYAWAN.map((nama, i) => {
-        let timIndex = i % OFFICIAL_TEAMS.length;
-        let baseTim = OFFICIAL_TEAMS[timIndex];
-        
+      const allPersonel = [...MASTER_KOORDINATOR, ...MASTER_KARYAWAN];
+
+      state.rows = allPersonel.map((nama, i) => {
+        const baseTim = OFFICIAL_TEAMS[i % OFFICIAL_TEAMS.length];
         let finalTim = baseTim;
         if (baseTim === 'PPSU GROUP' && i % 3 === 1) finalTim = 'PIKET PAGI';
         if (baseTim === 'PPSU GROUP' && i % 3 === 2) finalTim = 'PIKET MALAM';
@@ -703,16 +687,9 @@
         let masuk = rule.start;
         let pulang = rule.end;
 
-        if (i === 4 || i === 12 || i === 22) {
-          const mMin = parseMinutes(rule.start) + 12; // telat
-          masuk = formatMinutes(mMin);
-        }
-        if (i === 6 || i === 15 || i === 25) {
-          pulang = ''; // kosong (lupa absen)
-        }
-        if (i === 9 || i === 19 || i === 29) {
-          masuk = ''; pulang = ''; // alpha
-        }
+        if (i === 4 || i === 12 || i === 22) masuk = formatMinutes(parseMinutes(rule.start) + 12);
+        if (i === 6 || i === 15 || i === 25) pulang = '';
+        if (i === 9 || i === 19 || i === 29) { masuk = ''; pulang = ''; }
 
         const row = {
           id: i + 1,
@@ -724,8 +701,7 @@
           status: 'HADIR',
           catatan: ''
         };
-        const ev = evaluateAttendance(row);
-        row.status = ev.status;
+        row.status = evaluateAttendance(row).status;
         return row;
       });
 
@@ -733,7 +709,7 @@
       saveState();
       populateFilters();
       renderAll();
-      showToast('Data contoh 9 Tim PPSU Klender (0 Toleransi) dimuat!', '🧪');
+      showToast('Data contoh 9 Tim (PPSU + Koordinator) dimuat!', '🧪');
     }
 
     function handleFileUpload(e) {
@@ -769,19 +745,8 @@
             const tanggal = normalizeDate(pick(r, ['Tanggal', 'tanggal', 'Date', 'Tgl']));
             const rawStatus = String(pick(r, ['Status', 'status', 'Keterangan', 'Pengecualian'])).trim().toUpperCase();
 
-            const row = {
-              id: idx + 1,
-              nama,
-              tanggal,
-              tim,
-              masuk,
-              pulang,
-              status: rawStatus || 'HADIR',
-              catatan: ''
-            };
-
-            const ev = evaluateAttendance(row);
-            row.status = rawStatus || ev.status;
+            const row = { id: idx + 1, nama, tanggal, tim, masuk, pulang, status: rawStatus || 'HADIR', catatan: '' };
+            row.status = rawStatus || evaluateAttendance(row).status;
             return row;
           }).filter(r => r.nama && ALLOWED_SET.has(r.nama));
 
@@ -867,7 +832,9 @@
     }
 
     function renderAll() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
       const rows = getFilteredRows();
+
       const hadir = rows.filter(r => ['HADIR', 'TELAT'].includes(r.status)).length;
       const telat = rows.filter(r => r.status === 'TELAT').length;
       const alpha = rows.filter(r => r.status === 'ALPHA').length;
@@ -876,25 +843,20 @@
       document.getElementById('kpiTelat').textContent = telat;
       document.getElementById('kpiAlpha').textContent = alpha;
 
-      // DATA 9 TIM UTAMA SESUAI PERMINTAAN
-      const teamCounts = {
-        'TIM TAMAN': 12,
-        'PPSU GROUP': 22,
-        'TIM JALUR': 26,
-        'TIM PTU': 8,
-        'TIM HILUX': 6,
-        'TIM GERMOR': 10,
-        'TIM KANTOR': 5,
-        'TIM QLUE': 8,
-        'TIM SABER': 7
-      };
+      // Ringkasan 9 Tim berdasarkan data aktif
+      const teamMap = {};
+      OFFICIAL_TEAMS.forEach(t => { teamMap[t] = 0; });
+      rows.forEach(r => {
+        const rule = getShiftRule(r.tim, r.tanggal);
+        if (teamMap[rule.category] !== undefined) teamMap[rule.category]++;
+      });
 
       document.getElementById('teamCountLabel').textContent = `${OFFICIAL_TEAMS.length} Tim`;
       document.getElementById('teamBars').innerHTML = OFFICIAL_TEAMS.map(t => {
-        const count = teamCounts[t] || 0;
-        let note = '';
-        if (t === 'PPSU GROUP') note = ' <span class="text-[10px] text-slate-400 font-normal">(Termasuk Piket)</span>';
-        if (t === 'TIM JALUR') note = ' <span class="text-[10px] text-slate-400 font-normal">(Termasuk Piket)</span>';
+        const count = teamMap[t] || 0;
+        const note = (t === 'PPSU GROUP' || t === 'TIM JALUR')
+          ? ' <span class="text-[10px] text-slate-400 font-normal">(Termasuk Piket)</span>'
+          : '';
         return `
           <div class="flex items-center justify-between text-xs font-bold bg-slate-50 px-3 py-2.5 rounded-xl border border-slate-200">
             <span>${t}${note}</span>
@@ -903,11 +865,27 @@
         `;
       }).join('');
 
-      document.getElementById('koordinatorGrid').innerHTML = MASTER_KOORDINATOR.map(n => `<div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-extrabold text-indigo-950">${n}</div>`).join('');
-      document.getElementById('karyawanGrid').innerHTML = MASTER_KARYAWAN.map((n, i) => `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800"><span class="text-slate-400 mr-1.5">${i + 1}.</span>${n}</div>`).join('');
+      // Filter Data Karyawan (Koordinator & PPSU)
+      const filteredKoor = MASTER_KOORDINATOR
+        .map((nama, idx) => ({ nama, no: idx + 1 }))
+        .filter(item => !q || item.nama.toLowerCase().includes(q));
+      const filteredPpsu = MASTER_KARYAWAN
+        .map((nama, idx) => ({ nama, no: idx + 1 }))
+        .filter(item => !q || item.nama.toLowerCase().includes(q));
+
+      document.getElementById('koorQuotaBadge').textContent = `${filteredKoor.length} / ${MASTER_KOORDINATOR.length} Koordinator`;
+      document.getElementById('ppsuQuotaBadge').textContent = `${filteredPpsu.length} / ${MASTER_KARYAWAN.length} PPSU`;
+
+      document.getElementById('koordinatorGrid').innerHTML = filteredKoor.length
+        ? filteredKoor.map(item => `<div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-extrabold text-indigo-950"><span class="text-indigo-400 mr-1.5">${item.no}.</span>${item.nama}</div>`).join('')
+        : '<p class="text-xs text-slate-400 col-span-full">Koordinator tidak ditemukan.</p>';
+
+      document.getElementById('karyawanGrid').innerHTML = filteredPpsu.length
+        ? filteredPpsu.map(item => `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800"><span class="text-slate-400 mr-1.5">${item.no}.</span>${item.nama}</div>`).join('')
+        : '<p class="text-xs text-slate-400 col-span-full">Personel PPSU tidak ditemukan.</p>';
 
       document.getElementById('absensiCount').textContent = `${rows.length} baris`;
-      document.getElementById('absensiTableBody').innerHTML = rows.slice(0, 100).map(r => {
+      document.getElementById('absensiTableBody').innerHTML = rows.slice(0, 120).map(r => {
         const ev = evaluateAttendance(r);
         return `
           <tr>
@@ -996,9 +974,7 @@
         if (!okQ || !okT) return;
 
         const key = r.tanggal || 'Tanpa Tanggal';
-        if (!grouped[key]) {
-          grouped[key] = { tanggal: key, total: 0, hadir: 0, telat: 0, kosong: 0, alpha: 0, izin: 0 };
-        }
+        if (!grouped[key]) grouped[key] = { tanggal: key, total: 0, hadir: 0, telat: 0, kosong: 0, alpha: 0, izin: 0 };
         const g = grouped[key];
         g.total++;
         const ev = evaluateAttendance(r);
@@ -1020,11 +996,7 @@
 
       const summaries = computeDailySummaries();
       countEl.textContent = `${summaries.length} hari`;
-      if (statusEl) {
-        statusEl.textContent = summaries.length
-          ? `Rangkuman otomatis aktif (${summaries.length} hari terdeteksi).`
-          : 'Belum ada data untuk dirangkum otomatis.';
-      }
+      if (statusEl) statusEl.textContent = summaries.length ? `Rangkuman otomatis aktif (${summaries.length} hari terdeteksi).` : 'Belum ada data untuk dirangkum otomatis.';
 
       if (!summaries.length) {
         listEl.innerHTML = '<p class="text-xs text-slate-400">Upload file X105 atau muat data untuk melihat rangkuman harian otomatis.</p>';
@@ -1086,9 +1058,7 @@
           id: Date.now(), rowId: row.id, nama: row.nama, tanggal: row.tanggal,
           fromStatus: row.status, requestedBy: 'Muhamad Reza Syarif', newStatus, reason, status: 'PENDING'
         });
-        saveState();
-        renderAll();
-        closeEditModal();
+        saveState(); renderAll(); closeEditModal();
         showToast('Pengajuan edit dikirim ke Admin (Yoga).', '📝');
         return;
       }
@@ -1096,9 +1066,7 @@
       recordCorrection(row.nama, row.status, newStatus);
       row.status = newStatus;
       row.catatan = reason;
-      saveState();
-      renderAll();
-      closeEditModal();
+      saveState(); renderAll(); closeEditModal();
       showToast('Status absensi diperbarui & dipelajari AI!', '✅');
     }
 
@@ -1110,13 +1078,9 @@
         const row = state.rows.find(r => r.id === app.rowId);
         const oldStatus = row ? row.status : app.fromStatus;
         recordCorrection(app.nama, oldStatus, app.newStatus);
-        if (row) {
-          row.status = app.newStatus;
-          row.catatan = app.reason || row.catatan;
-        }
+        if (row) { row.status = app.newStatus; row.catatan = app.reason || row.catatan; }
       }
-      saveState();
-      renderAll();
+      saveState(); renderAll();
       showToast(decision === 'APPROVED' ? 'Pengajuan di-ACC & dipelajari AI!' : 'Pengajuan ditolak.', decision === 'APPROVED' ? '✅' : '🛑');
     }
 
@@ -1126,11 +1090,7 @@
       const summaries = computeDailySummaries();
       const selectedDate = document.getElementById('dateFilter')?.value;
       const target = summaries.find(s => s.tanggal === selectedDate) || summaries[0];
-
-      if (!target) {
-        box.value = '';
-        return;
-      }
+      if (!target) { box.value = ''; return; }
 
       const rowsForDay = state.rows.filter(r => (r.tanggal || 'Tanpa Tanggal') === target.tanggal);
       const alphaNames = rowsForDay.filter(r => r.status === 'ALPHA').map(r => r.nama).slice(0, 10);
@@ -1146,8 +1106,8 @@
         `- Kosong (Lupa Pulang): ${target.kosong} Orang\n` +
         `- Alpha: ${target.alpha} Orang\n` +
         `- Sakit/Izin/Cuti: ${target.izin} Orang\n\n` +
-        (telatNames.length ? `⚠️ *Terlambat*:\n${telatNames.map((n, i) => `${i+1}. ${n}`).join('\n')}\n\n` : '') +
-        (alphaNames.length ? `❌ *Alpha (Tanpa Keterangan)*:\n${alphaNames.map((n, i) => `${i+1}. ${n}`).join('\n')}\n\n` : '') +
+        (telatNames.length ? `⚠️ *Terlambat*:\n${telatNames.map((n, i) => `${i + 1}. ${n}`).join('\n')}\n\n` : '') +
+        (alphaNames.length ? `❌ *Alpha (Tanpa Keterangan)*:\n${alphaNames.map((n, i) => `${i + 1}. ${n}`).join('\n')}\n\n` : '') +
         `Petugas Admin: Yoga Aditama\nAsisten: Muhamad Reza Syarif`;
 
       if (notify) showToast(`Rangkuman harian ${target.tanggal} dibuat otomatis!`, '✨');
@@ -1164,14 +1124,9 @@
       const rows = getFilteredRows().map(r => {
         const ev = evaluateAttendance(r);
         return {
-          Nama: r.nama,
-          Tanggal: r.tanggal,
-          'Tim Utama': ev.rule.category,
-          'Shift / Jadwal': ev.rule.label,
-          Masuk: r.masuk,
-          Pulang: r.pulang,
-          Status: r.status,
-          Catatan: r.catatan || (ev.isKosong ? 'Kosong (Lupa Absen Pulang)' : '')
+          Nama: r.nama, Tanggal: r.tanggal, 'Tim Utama': ev.rule.category,
+          'Shift / Jadwal': ev.rule.label, Masuk: r.masuk, Pulang: r.pulang,
+          Status: r.status, Catatan: r.catatan || (ev.isKosong ? 'Kosong (Lupa Absen Pulang)' : '')
         };
       });
       const ws = XLSX.utils.json_to_sheet(rows);
@@ -1205,9 +1160,7 @@
         if (Array.isArray(data.rows)) {
           state.rows = data.rows.filter(r => ALLOWED_SET.has(String(r.nama || '').toUpperCase()));
           state.approvals = data.approvals || [];
-          if (data.aiMemory && typeof data.aiMemory === 'object') {
-            state.aiMemory = { ...state.aiMemory, ...data.aiMemory };
-          }
+          if (data.aiMemory && typeof data.aiMemory === 'object') state.aiMemory = { ...state.aiMemory, ...data.aiMemory };
           saveState(); populateFilters(); renderAll();
           showToast('Data dimuat dari Google Drive!', '⬇️');
         } else {
@@ -1229,11 +1182,7 @@
             const cbName = '__captDriveCb_' + Date.now();
             const script = document.createElement('script');
             const timer = setTimeout(() => { cleanup(); reject(new Error('Timeout / akses Web App bukan Anyone.')); }, 9000);
-            const cleanup = () => {
-              clearTimeout(timer);
-              delete window[cbName];
-              if (script.parentNode) script.parentNode.removeChild(script);
-            };
+            const cleanup = () => { clearTimeout(timer); delete window[cbName]; if (script.parentNode) script.parentNode.removeChild(script); };
             window[cbName] = (data) => { cleanup(); try { applyDriveData(data); resolve(); } catch (err) { reject(err); } };
             const sep = url.includes('?') ? '&' : '?';
             script.src = `${url}${sep}callback=${cbName}&_=${Date.now()}`;
@@ -1251,12 +1200,11 @@
       if (!nav) return;
       nav.querySelectorAll('.mob-btn').forEach(btn => {
         const navKey = btn.dataset.nav;
-        const trigger = (ev) => {
+        btn.addEventListener('click', (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
           switchTab(navKey);
-        };
-        btn.addEventListener('click', trigger);
+        });
       });
     }
 
@@ -1264,7 +1212,6 @@
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js')
           .then(registration => {
-            console.log('PWA Service Worker terdaftar:', registration.scope);
             registration.addEventListener('updatefound', () => {
               const installingWorker = registration.installing;
               if (installingWorker) {
@@ -1276,14 +1223,15 @@
               }
             });
           })
-          .catch(error => {
-            console.error('Gagal mendaftarkan Service Worker:', error);
-          });
+          .catch(() => {});
       });
     }
 
     document.getElementById('fileInput').addEventListener('change', handleFileUpload);
-    ['searchInput', 'shiftFilter', 'dateFilter'].forEach(id => document.getElementById(id).addEventListener('input', renderAll));
+    ['searchInput', 'shiftFilter', 'dateFilter'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', renderAll);
+    });
 
     window.addEventListener('DOMContentLoaded', () => {
       bindMobileBottomNav();
