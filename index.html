@@ -323,14 +323,14 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 class="text-base font-extrabold text-cap-dark">🎙️ CAPT AI Voice Note Command</h3>
-                <p id="voiceStatusText" class="text-xs text-slate-500">Siap menerima perintah suara atau teks.</p>
+                <p id="voiceStatusText" class="text-xs text-slate-500">Bisa cek absen, ubah jam masuk, atau pindah tim/jadwal (contoh: "Pindahin tim Budi ke Piket Malam").</p>
               </div>
               <div class="flex items-center gap-2">
                 <button type="button" id="voiceRecordBtn" onclick="toggleVoiceRecording()" class="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-500">🎤 Rekam Voice Note</button>
                 <button type="button" onclick="executeVoiceCommand()" class="px-3.5 py-2 rounded-xl bg-cap-dark text-white text-xs font-bold hover:bg-cap-navy">⚡ Jalankan Perintah</button>
               </div>
             </div>
-            <textarea id="voiceCommandInput" rows="2" placeholder="Ketik atau rekam perintah suara untuk CAPT AI..." class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium"></textarea>
+            <textarea id="voiceCommandInput" rows="2" placeholder="Contoh: Pindahin tim Yoga Aditama ke Piket Malam / Absen Ahmad Ridho jam 06:55..." class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium"></textarea>
             <div id="voicePreviewResult" class="hidden p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-950 space-y-1"></div>
           </div>
 
@@ -423,23 +423,35 @@
     </div>
   </nav>
 
-  <!-- Modal Ajukan / Edit Status -->
+  <!-- Modal Ajukan / Edit Status & Tim/Jadwal -->
   <div id="editModal" class="fixed inset-0 z-[1100] hidden bg-slate-900/60 flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-5 space-y-3 animate-slide-up">
-      <h3 id="modalTitle" class="text-base font-extrabold text-cap-dark">Edit Status</h3>
-      <select id="modalStatus" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold">
-        <option value="">Normal (Sesuai Mesin)</option>
-        <option value="SAKIT">SAKIT</option>
-        <option value="IZIN">IZIN</option>
-        <option value="CUTI">CUTI</option>
-        <option value="LIBUR">LIBUR</option>
-      </select>
+      <h3 id="modalTitle" class="text-base font-extrabold text-cap-dark">Edit Status & Tim/Jadwal</h3>
+
+      <div>
+        <label for="modalTim" class="block text-[11px] font-bold text-slate-600 mb-1">Tim / Jadwal Shift</label>
+        <select id="modalTim" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold"></select>
+      </div>
+
+      <div>
+        <label for="modalStatus" class="block text-[11px] font-bold text-slate-600 mb-1">Status Absensi</label>
+        <select id="modalStatus" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold">
+          <option value="">Normal (Sesuai Mesin)</option>
+          <option value="SAKIT">SAKIT</option>
+          <option value="IZIN">IZIN</option>
+          <option value="CUTI">CUTI</option>
+          <option value="LIBUR">LIBUR</option>
+        </select>
+      </div>
+
       <div class="flex flex-wrap gap-1.5">
         <button type="button" onclick="applyQuickReason('Surat Dokter')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700">Surat Dokter</button>
         <button type="button" onclick="applyQuickReason('Tugas Luar')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700">Tugas Luar</button>
         <button type="button" onclick="applyQuickReason('Kendala Mesin X105')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700">Kendala Mesin X105</button>
         <button type="button" onclick="applyQuickReason('Piket Terjadwal')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700">Piket Terjadwal</button>
+        <button type="button" onclick="applyQuickReason('Pindah Tim / Tukar Shift')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700">Pindah Tim / Tukar Shift</button>
       </div>
+
       <textarea id="modalReason" rows="2" placeholder="Alasan / catatan..." class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm"></textarea>
       <div class="flex gap-2 pt-1">
         <button type="button" onclick="closeEditModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">Batal</button>
@@ -709,6 +721,33 @@
       return { key: matchKey, ...SHIFT_RULES[matchKey] };
     }
 
+    function detectShiftKeyFromPhrase(phrase) {
+      const p = String(phrase || '').toUpperCase().replace(/[^A-Z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!p) return null;
+
+      // Cek kecocokan langsung dengan kunci SHIFT_RULES
+      const keysByLen = Object.keys(SHIFT_RULES).sort((a, b) => b.length - a.length);
+      for (const k of keysByLen) {
+        if (p.includes(k)) return k;
+      }
+
+      const isWeekend = /\b(WEEKEND|SABTU|MINGGU|WE)\b/.test(p);
+      if (/\b(JALUR\s*SORE|PIKET\s*JALUR\s*SORE|SORE)\b/.test(p)) return 'PIKET JALUR SORE';
+      if (/\b(JALUR\s*MALAM|PIKET\s*JALUR\s*MALAM)\b/.test(p)) return 'PIKET JALUR MALAM';
+      if (/\bJALUR\b/.test(p)) return isWeekend ? 'TIM JALUR WEEKEND' : 'TIM JALUR';
+      if (/\b(PIKET\s*MALAM|MALAM)\b/.test(p)) return 'PIKET MALAM';
+      if (/\b(PIKET\s*PAGI|PAGI)\b/.test(p)) return 'PIKET PAGI';
+      if (/\bTAMAN\b/.test(p)) return isWeekend ? 'TIM TAMAN WEEKEND' : 'TIM TAMAN';
+      if (/\bPTU\b/.test(p)) return isWeekend ? 'TIM PTU WEEKEND' : 'TIM PTU';
+      if (/\bHILUX\b/.test(p)) return isWeekend ? 'TIM HILUX WEEKEND' : 'TIM HILUX';
+      if (/\bGERMOR\b/.test(p)) return isWeekend ? 'TIM GERMOR WEEKEND' : 'TIM GERMOR';
+      if (/\bKANTOR\b/.test(p)) return isWeekend ? 'TIM KANTOR WEEKEND' : 'TIM KANTOR';
+      if (/\bQLUE\b/.test(p)) return isWeekend ? 'TIM QLUE WEEKEND' : 'TIM QLUE';
+      if (/\bSABER\b/.test(p)) return isWeekend ? 'TIM SABER WEEKEND' : 'TIM SABER';
+      if (/\b(GROUP|PPSU\s*GROUP)\b/.test(p)) return isWeekend ? 'PPSU GROUP WEEKEND' : 'PPSU GROUP';
+      return null;
+    }
+
     function evaluateAttendance(row) {
       const rule = getShiftRule(row.tim, row.tanggal);
       const rawStatus = String(row.status || '').toUpperCase();
@@ -812,6 +851,14 @@
       if (!text) return null;
       const lower = text.toLowerCase();
 
+      // Deteksi perintah pindah/ubah tim atau jadwal
+      const isTeamChange = /\b(pindah|pindahin|tukar|ganti|ubah|set|jadikan)\b.*\b(tim|jadwal|shift|piket)\b|\b(tim|jadwal|shift)\b.*\b(ke|jadi|menjadi)\b/.test(lower);
+      let targetShiftKey = null;
+      if (isTeamChange) {
+        const afterTarget = lower.split(/\b(?:ke|jadi|menjadi)\b/i).slice(1).join(' ');
+        targetShiftKey = detectShiftKeyFromPhrase(afterTarget) || detectShiftKeyFromPhrase(lower);
+      }
+
       let targetTime = '';
       const timeMatch = lower.match(/\b(\d{1,2})[:.](\d{2})\b/);
       if (timeMatch) {
@@ -826,10 +873,10 @@
       }
 
       const nameCandidates = [];
-      const slashMatch = lower.match(/absen\s+([a-z0-9\s./-]+)/i);
+      const slashMatch = lower.match(/(?:absen|pindah(?:in)?|tukar|ganti|ubah)\s+(?:tim\s+|jadwal\s+|shift\s+)?([a-z0-9\s./-]+)/i);
       if (slashMatch) {
         const chunk = slashMatch[1]
-          .split(/\b(?:jika|kalau|bila|tolong|masukkan|masukin|ubah|jadi|ke)\b/i)[0];
+          .split(/\b(?:ke|jadi|menjadi|jika|kalau|bila|tolong|masukkan|masukin|jam)\b/i)[0];
         chunk.split(/[\/,&]|\bdan\b/i).forEach(part => {
           const clean = part.trim();
           if (clean.length >= 2) nameCandidates.push(clean);
@@ -847,7 +894,12 @@
 
       if (!matchedNames.size) {
         const tokens = lower.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(t => t.length >= 3);
-        const stopWords = new Set(['oke', 'kep', 'coba', 'lihat', 'cek', 'absen', 'tolong', 'hari', 'ini', 'capt', 'ai', 'jam', 'masuk', 'pulang']);
+        const stopWords = new Set([
+          'oke', 'kep', 'coba', 'lihat', 'cek', 'absen', 'tolong', 'hari', 'ini', 'capt', 'ai',
+          'jam', 'masuk', 'pulang', 'pindah', 'pindahin', 'tukar', 'ganti', 'ubah', 'tim', 'jadwal',
+          'shift', 'piket', 'pagi', 'malam', 'sore', 'jalur', 'taman', 'group', 'kantor', 'weekend',
+          'jadi', 'menjadi', 'ke'
+        ]);
         tokens.forEach(tok => {
           if (stopWords.has(tok)) return;
           allMaster.forEach(masterName => {
@@ -857,10 +909,11 @@
       }
 
       const onlyIfLateOrMissing = /telat|terlambat|belum absen|kosong|alpha/.test(lower);
-      const isCheckOnly = !targetTime && /\b(cek|lihat|info|status|pantau|cari)\b/.test(lower);
+      const isCheckOnly = !isTeamChange && !targetTime && /\b(cek|lihat|info|status|pantau|cari)\b/.test(lower);
 
       return {
-        intent: isCheckOnly ? 'CHECK' : 'EDIT_TIME',
+        intent: isCheckOnly ? 'CHECK' : (isTeamChange ? 'CHANGE_TEAM' : 'EDIT_TIME'),
+        targetShiftKey,
         targetTime,
         matchedNames: [...matchedNames],
         onlyIfLateOrMissing,
@@ -905,6 +958,78 @@
         resBox.classList.remove('hidden');
         resBox.innerHTML = `<b>Hasil Cek CAPT AI:</b><br>${lines.join('<br>')}`;
         showToast('Data absen berhasil ditampilkan.', '🔎');
+        return;
+      }
+
+      if (parsed.intent === 'CHANGE_TEAM') {
+        if (!parsed.targetShiftKey) {
+          showToast('Nama tim/jadwal tujuan belum terbaca.', '⚠️', true);
+          return;
+        }
+        let touched = 0;
+        const summaryLines = [];
+
+        parsed.matchedNames.forEach(nama => {
+          const targetRows = state.rows.filter(r =>
+            r.nama.toUpperCase() === nama.toUpperCase() && (!activeDate || r.tanggal === activeDate)
+          );
+          targetRows.forEach(row => {
+            const oldTim = row.tim || 'PPSU GROUP';
+            const oldStatus = row.status;
+            const computedStatus = ['SAKIT', 'IZIN', 'CUTI', 'LIBUR'].includes(row.status)
+              ? row.status
+              : evaluateAttendance({ ...row, tim: parsed.targetShiftKey, status: '' }).status;
+
+            if (state.role === 'ASSISTANT') {
+              state.approvals.unshift({
+                id: Date.now() + Math.random(),
+                rowId: row.id,
+                nama: row.nama,
+                tanggal: row.tanggal,
+                fromStatus: `${oldTim} • ${oldStatus}`,
+                requestedBy: 'Muhamad Reza Syarif',
+                newStatus: `TIM ${parsed.targetShiftKey} • ${computedStatus}`,
+                newTim: parsed.targetShiftKey,
+                newRawStatus: ['SAKIT', 'IZIN', 'CUTI', 'LIBUR'].includes(row.status) ? row.status : '',
+                reason: `Voice Note AI: "${rawText}"`,
+                status: 'PENDING'
+              });
+              appendAuditLog({
+                action: 'VOICE_AJUKAN_TIM',
+                nama: row.nama,
+                tanggal: row.tanggal,
+                fromStatus: `${oldTim} • ${oldStatus}`,
+                toStatus: `TIM ${parsed.targetShiftKey} • ${computedStatus}`,
+                actor: 'Muhamad Reza Syarif (Asisten)',
+                reason: rawText
+              });
+              touched++;
+              summaryLines.push(`• ${row.nama} (${row.tanggal}): diajukan pindah tim ${oldTim} → <b>${parsed.targetShiftKey}</b>.`);
+            } else {
+              row.tim = parsed.targetShiftKey;
+              row.status = computedStatus;
+              row.catatan = `Voice Note AI: pindah ke ${parsed.targetShiftKey}`;
+              recordCorrection(row.nama, oldStatus, `${row.tim} • ${row.status}`);
+              appendAuditLog({
+                action: 'VOICE_UBAH_TIM',
+                nama: row.nama,
+                tanggal: row.tanggal,
+                fromStatus: `${oldTim} • ${oldStatus}`,
+                toStatus: `${row.tim} • ${row.status}`,
+                actor: 'Yoga Aditama (Admin)',
+                reason: rawText
+              });
+              touched++;
+              summaryLines.push(`• ${row.nama} (${row.tanggal}): tim ${oldTim} → <b>${row.tim}</b> (${row.status}).`);
+            }
+          });
+        });
+
+        saveState();
+        renderAll();
+        resBox.classList.remove('hidden');
+        resBox.innerHTML = `<b>Hasil Pindah Tim Voice Note (${touched} baris):</b><br>${summaryLines.join('<br>') || 'Tidak ada baris yang cocok pada tanggal aktif.'}`;
+        showToast(touched ? `Perintah pindah tim diproses (${touched} data).` : 'Tidak ada data yang cocok.', touched ? '🔄' : 'ℹ️');
         return;
       }
 
@@ -1273,29 +1398,24 @@
     function applyRolePermissions() {
       const privileged = isPrivilegedRole();
 
-      // Sembunyikan/tampilkan menu restricted di sidebar & bottom nav
       document.querySelectorAll('[data-nav-restricted="1"]').forEach(el => {
         el.classList.toggle('hidden', !privileged);
       });
 
-      // Sesuaikan grid bottom nav mobile agar tetap rapi (1 kolom saat viewer, 6 saat admin/asisten)
       const mobGrid = document.getElementById('mobileBottomNavGrid');
       if (mobGrid) {
         mobGrid.className = privileged ? 'grid grid-cols-6 gap-1' : 'grid grid-cols-1 gap-1';
       }
 
-      // Banner info viewer & kartu permintaan perubahan di beranda
       const viewerNotice = document.getElementById('viewerNotice');
       if (viewerNotice) viewerNotice.classList.toggle('hidden', privileged);
 
       const pendingCard = document.getElementById('pendingCardBeranda');
       if (pendingCard) pendingCard.classList.toggle('hidden', !privileged);
 
-      // Kolom Aksi di tabel absensi
       const actionHeader = document.getElementById('absensiActionHeader');
       if (actionHeader) actionHeader.classList.toggle('hidden', !privileged);
 
-      // Jika sedang di tab selain beranda saat pindah ke viewer, paksa ke beranda
       if (!privileged && state.activeTab !== 'beranda') {
         switchTab('beranda', true);
       }
@@ -1557,36 +1677,92 @@
 
     function useSummaryText(encoded) { document.getElementById('waReportBox').value = decodeURIComponent(encoded); showToast('Rangkuman harian dipindahkan ke kotak laporan!', '✨'); }
 
+    function populateModalTimOptions(selectedTim) {
+      const sel = document.getElementById('modalTim');
+      if (!sel) return;
+      const keys = Object.keys(SHIFT_RULES);
+      sel.innerHTML = keys.map(k => `<option value="${k}">${k} — ${SHIFT_RULES[k].label}</option>`).join('');
+      const normalized = String(selectedTim || 'PPSU GROUP').trim().toUpperCase();
+      sel.value = SHIFT_RULES[normalized] ? normalized : 'PPSU GROUP';
+    }
+
     function openEditModal(id) {
       if (!isPrivilegedRole()) { showToast('Role Viewer hanya bisa memantau ringkasan absen.', '🔒', true); return; }
       const row = state.rows.find(r => r.id === id);
       if (!row) return;
       state.editingId = id;
       document.getElementById('modalTitle').textContent = `Edit: ${row.nama}`;
-      document.getElementById('modalStatus').value = row.status || '';
+      populateModalTimOptions(row.tim);
+      document.getElementById('modalStatus').value = ['SAKIT', 'IZIN', 'CUTI', 'LIBUR'].includes(row.status) ? row.status : '';
       document.getElementById('modalReason').value = row.catatan || '';
       document.getElementById('editModal').classList.remove('hidden');
     }
 
-    function closeEditModal() { document.getElementById('editModal').classList.add('hidden'); state.editingId = null; }
+    function closeEditModal() {
+      document.getElementById('editModal').classList.add('hidden');
+      state.editingId = null;
+    }
 
     function submitEditModal() {
       if (!isPrivilegedRole()) { showToast('Akses ditolak.', '🔒', true); return; }
       const row = state.rows.find(r => r.id === state.editingId);
       if (!row) return;
-      const newStatus = document.getElementById('modalStatus').value || 'HADIR';
+
+      const newTim = document.getElementById('modalTim').value || row.tim;
+      const rawSelectedStatus = document.getElementById('modalStatus').value;
       const reason = document.getElementById('modalReason').value.trim();
 
+      const oldTim = row.tim || 'PPSU GROUP';
+      const oldStatus = row.status;
+      const timChanged = newTim.toUpperCase() !== oldTim.toUpperCase();
+
+      const tempRow = { ...row, tim: newTim, status: rawSelectedStatus || '' };
+      const computedStatus = rawSelectedStatus || evaluateAttendance(tempRow).status;
+
       if (state.role === 'ASSISTANT') {
-        state.approvals.unshift({ id: Date.now(), rowId: row.id, nama: row.nama, tanggal: row.tanggal, fromStatus: row.status, requestedBy: 'Muhamad Reza Syarif', newStatus, reason, status: 'PENDING' });
-        appendAuditLog({ action: 'AJUKAN_EDIT', nama: row.nama, tanggal: row.tanggal, fromStatus: row.status, toStatus: newStatus, actor: 'Muhamad Reza Syarif (Asisten)', reason });
-        saveState(); renderAll(); closeEditModal(); showToast('Pengajuan edit dikirim ke Admin (Yoga).', '📝'); return;
+        const labelStatus = timChanged ? `TIM ${newTim} • ${computedStatus}` : computedStatus;
+        state.approvals.unshift({
+          id: Date.now(),
+          rowId: row.id,
+          nama: row.nama,
+          tanggal: row.tanggal,
+          fromStatus: `${oldTim} • ${oldStatus}`,
+          requestedBy: 'Muhamad Reza Syarif',
+          newStatus: labelStatus,
+          newTim: timChanged ? newTim : null,
+          newRawStatus: rawSelectedStatus,
+          reason,
+          status: 'PENDING'
+        });
+        appendAuditLog({
+          action: timChanged ? 'AJUKAN_TIM_JADWAL' : 'AJUKAN_EDIT',
+          nama: row.nama,
+          tanggal: row.tanggal,
+          fromStatus: `${oldTim} • ${oldStatus}`,
+          toStatus: labelStatus,
+          actor: 'Muhamad Reza Syarif (Asisten)',
+          reason
+        });
+        saveState(); renderAll(); closeEditModal();
+        showToast('Pengajuan edit dikirim ke Admin (Yoga).', '📝');
+        return;
       }
 
-      recordCorrection(row.nama, row.status, newStatus);
-      appendAuditLog({ action: 'EDIT_ADMIN', nama: row.nama, tanggal: row.tanggal, fromStatus: row.status, toStatus: newStatus, actor: 'Yoga Aditama (Admin)', reason });
-      row.status = newStatus; row.catatan = reason;
-      saveState(); renderAll(); closeEditModal(); showToast('Status absensi diperbarui & dicatat di Audit Log!', '✅');
+      row.tim = newTim;
+      row.status = computedStatus;
+      row.catatan = reason;
+      recordCorrection(row.nama, oldStatus, `${row.tim} • ${row.status}`);
+      appendAuditLog({
+        action: timChanged ? 'UBAH_TIM_ADMIN' : 'EDIT_ADMIN',
+        nama: row.nama,
+        tanggal: row.tanggal,
+        fromStatus: `${oldTim} • ${oldStatus}`,
+        toStatus: `${newTim} • ${row.status}`,
+        actor: 'Yoga Aditama (Admin)',
+        reason
+      });
+      saveState(); renderAll(); closeEditModal();
+      showToast(timChanged ? `Tim/jadwal diubah ke ${newTim} & dicatat di Audit Log!` : 'Status absensi diperbarui & dicatat di Audit Log!', '✅');
     }
 
     function decideApproval(id, decision) {
@@ -1597,20 +1773,31 @@
       let oldStatus = app.fromStatus;
       if (decision === 'APPROVED') {
         const row = state.rows.find(r => r.id === app.rowId);
-        oldStatus = row ? row.status : app.fromStatus;
-        recordCorrection(app.nama, oldStatus, app.newStatus);
+        oldStatus = row ? `${row.tim} • ${row.status}` : app.fromStatus;
         if (row) {
+          if (app.newTim) row.tim = app.newTim;
           const timeMatch = String(app.newStatus || '').match(/MASUK\s+(\d{2}:\d{2})/);
           if (timeMatch) {
             row.masuk = timeMatch[1];
             row.status = evaluateAttendance(row).status;
+          } else if (app.newTim) {
+            row.status = app.newRawStatus || evaluateAttendance({ ...row, status: '' }).status;
           } else {
             row.status = app.newStatus;
           }
           row.catatan = app.reason || row.catatan;
+          recordCorrection(app.nama, oldStatus, `${row.tim} • ${row.status}`);
         }
       }
-      appendAuditLog({ action: decision === 'APPROVED' ? 'ACC_ADMIN' : 'TOLAK_ADMIN', nama: app.nama, tanggal: app.tanggal, fromStatus: oldStatus, toStatus: app.newStatus, actor: 'Yoga Aditama (Admin)', reason: app.reason || `Pengajuan dari ${app.requestedBy}` });
+      appendAuditLog({
+        action: decision === 'APPROVED' ? 'ACC_ADMIN' : 'TOLAK_ADMIN',
+        nama: app.nama,
+        tanggal: app.tanggal,
+        fromStatus: oldStatus,
+        toStatus: app.newStatus,
+        actor: 'Yoga Aditama (Admin)',
+        reason: app.reason || `Pengajuan dari ${app.requestedBy}`
+      });
       saveState(); renderAll();
       showToast(decision === 'APPROVED' ? 'Pengajuan di-ACC & dicatat di Audit Log!' : 'Pengajuan ditolak.', decision === 'APPROVED' ? '✅' : '🛑');
     }
