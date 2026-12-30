@@ -96,7 +96,7 @@
     </div>
   </div>
 
-  <!-- Auth Screen: Viewer Instan + Bar Tersembunyi Admin/Asisten -->
+  <!-- Auth Screen: Viewer Instan + Bar Tersembunyi Sign In Petugas Saja -->
   <div id="loginScreen" class="fixed inset-0 z-[1150] bg-[#f6f7f9] dark:bg-[#090d16] flex items-center justify-center p-4 overflow-y-auto">
     <div class="v14-surface w-full max-w-md rounded-3xl shadow-xl p-6 space-y-5 animate-slide-up my-auto">
       <div class="flex items-center justify-between">
@@ -133,11 +133,11 @@
         <span class="text-[10px] text-slate-400">Alt+L</span>
       </div>
 
-      <!-- Drawer Tersembunyi: Username & PIN Hanya untuk Admin / Asisten -->
+      <!-- Drawer Tersembunyi: Sign In Petugas Saja (Tanpa Registrasi) -->
       <div id="staffAuthDrawer" class="hidden pt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-3 animate-slide-up">
-        <div class="grid grid-cols-2 gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-full">
-          <button type="button" id="authTabSignIn" onclick="switchAuthMode('signin')" class="py-1.5 rounded-full text-xs font-bold bg-white dark:bg-slate-900 shadow-sm transition">Sign In Petugas</button>
-          <button type="button" id="authTabSignUp" onclick="switchAuthMode('signup')" class="py-1.5 rounded-full text-xs font-semibold text-slate-500 dark:text-slate-400 transition">Buat Akun Asisten</button>
+        <div class="flex items-center justify-between px-1">
+          <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Sign In Petugas Terdaftar</span>
+          <span class="text-[10px] text-slate-400">Pendaftaran ditutup</span>
         </div>
 
         <form id="signInForm" onsubmit="handleSignInSubmit(event)" class="space-y-3">
@@ -162,16 +162,6 @@
 
           <button type="submit" class="w-full py-2.5 rounded-full bg-slate-900 dark:bg-orange-500 hover:opacity-95 text-white text-sm font-bold shadow-sm transition">
             Sign In Petugas
-          </button>
-        </form>
-
-        <form id="signUpForm" onsubmit="handleSignUpSubmit(event)" class="space-y-2.5 hidden">
-          <input id="regDisplayName" type="text" placeholder="Nama Lengkap Asisten" class="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm" />
-          <input id="regUsername" type="text" placeholder="username baru (huruf kecil)" class="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm" />
-          <input id="regEmail" type="email" placeholder="Email (untuk OTP Reset PIN)" class="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm" />
-          <input id="regPin" type="password" inputmode="numeric" placeholder="PIN (min. 4 digit)" class="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm" />
-          <button type="submit" class="w-full py-2.5 rounded-full bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold transition">
-            Daftar Asisten &amp; Sign In
           </button>
         </form>
       </div>
@@ -232,7 +222,7 @@
       </div>
     </header>
 
-    <!-- Fixed Left Icon Rail (Selalu terlihat saat scroll di desktop) -->
+    <!-- Fixed Left Icon Rail -->
     <aside class="hidden lg:flex fixed top-16 left-0 bottom-0 w-16 z-30 flex-col items-center justify-between py-4 v14-surface border-t-0">
       <div class="flex flex-col items-center gap-1.5 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-full border border-slate-200/70 dark:border-slate-700/70">
         <button type="button" onclick="applyTheme('light')" class="w-9 h-9 rounded-full flex items-center justify-center text-sm hover:bg-white dark:hover:bg-slate-900 transition" title="Light Mode">☀️</button>
@@ -255,7 +245,7 @@
       </div>
     </aside>
 
-    <!-- Main Canvas (offset top 64px & left 64px di desktop) -->
+    <!-- Main Canvas -->
     <main class="flex-1 pt-20 lg:pl-20 px-4 lg:px-6 pb-safe lg:pb-8 max-w-7xl w-full mx-auto space-y-4">
       <div class="flex flex-wrap items-end justify-between gap-2">
         <div>
@@ -542,7 +532,7 @@
     </div>
   </div>
 
-  <!-- Modal Edit (Tim, Jam Masuk, Jam Pulang, Status) -->
+  <!-- Modal Edit -->
   <div id="editModal" class="fixed inset-0 z-[1100] hidden bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4">
     <div class="v14-surface w-full max-w-md rounded-3xl shadow-2xl p-5 space-y-3 animate-slide-up">
       <h3 id="modalTitle" class="text-base font-extrabold">Edit Absensi &amp; Tim</h3>
@@ -635,9 +625,10 @@
     const STORAGE_KEY = 'absensi_cap_klender_v6';
     const AI_MEMORY_KEY = 'absensi_cap_ai_memory_v6';
     const DRIVE_KEY = 'absensi_cap_drive_url_v1';
-    const AUTH_KEY = 'absensi_cap_auth_v2';
+    const AUTH_KEY = 'absensi_cap_auth_v3_secure';
     const OTP_WEBHOOK_KEY = 'absensi_cap_otp_webhook_v1';
     const THEME_KEY = 'absensi_cap_theme_v14';
+    const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
     const SHIFT_RULES = {
       'TIM TAMAN': { start: '07:00', end: '15:00', label: 'Taman (07-15)', category: 'TIM TAMAN' },
@@ -694,39 +685,48 @@
           reza: { displayName: 'Muhamad Reza Syarif', role: 'ASSISTANT', pin: '5678', email: 'reza@klender.local', recoveryCode: 'REZA-RECOVER-2026' },
           viewer: { displayName: 'Viewer', role: 'VIEWER', pin: '', email: '', recoveryCode: '' }
         },
-        sessionUsername: null
+        sessionUsername: null,
+        sessionExpiresAt: 0
       };
       try {
         const raw = localStorage.getItem(AUTH_KEY);
         if (!raw) return defaults;
         const parsed = JSON.parse(raw);
-        const merged = { ...defaults.users, ...(parsed.users || {}) };
-        Object.keys(defaults.users).forEach(k => merged[k] = { ...defaults.users[k], ...(merged[k] || {}) });
-        return { users: merged, sessionUsername: parsed.sessionUsername || null };
+        const merged = { ...defaults };
+        ['yoga', 'reza', 'viewer'].forEach(k => {
+          merged.users[k] = { ...defaults.users[k], ...((parsed.users && parsed.users[k]) || {}) };
+        });
+        merged.sessionUsername = parsed.sessionUsername || null;
+        merged.sessionExpiresAt = Number(parsed.sessionExpiresAt || 0);
+        return merged;
       } catch (e) { return defaults; }
     }
     function saveAuthConfig(cfg) { try { localStorage.setItem(AUTH_KEY, JSON.stringify(cfg)); } catch (e) {} }
-    function switchAuthMode(mode) {
-      const up = mode === 'signup';
-      document.getElementById('signInForm').classList.toggle('hidden', up);
-      document.getElementById('signUpForm').classList.toggle('hidden', !up);
-    }
     function togglePasswordVisibility(id, btn) { const el = document.getElementById(id); el.type = el.type === 'password' ? 'text' : 'password'; btn.textContent = el.type === 'password' ? 'Tampilkan' : 'Sembunyikan'; }
-    function quickViewerSignIn() { const cfg = getAuthConfig(); cfg.sessionUsername = 'viewer'; saveAuthConfig(cfg); enterAuthenticatedSession('viewer', cfg.users.viewer); showToast('Masuk sebagai Viewer.', '👀'); }
+    function quickViewerSignIn() {
+      const cfg = getAuthConfig();
+      cfg.sessionUsername = 'viewer';
+      cfg.sessionExpiresAt = Date.now() + SESSION_TTL_MS;
+      saveAuthConfig(cfg);
+      enterAuthenticatedSession('viewer', cfg.users.viewer);
+      showToast('Masuk sebagai Viewer.', '👀');
+    }
     function handleSignInSubmit(ev) {
       ev.preventDefault();
-      const u = document.getElementById('loginUsername').value.trim().toLowerCase(), p = document.getElementById('loginPin').value.trim(), cfg = getAuthConfig(), user = cfg.users[u];
-      if (!user || user.role === 'VIEWER' || p !== user.pin) { showToast('Username atau PIN petugas salah.', '🔒', true); return; }
-      cfg.sessionUsername = u; saveAuthConfig(cfg); enterAuthenticatedSession(u, user); showToast(`Selamat datang, ${user.displayName}!`, '🔐');
-    }
-    function handleSignUpSubmit(ev) {
-      ev.preventDefault();
-      const displayName = document.getElementById('regDisplayName').value.trim(), u = document.getElementById('regUsername').value.trim().toLowerCase().replace(/[^a-z0-9._-]/g, ''), email = document.getElementById('regEmail').value.trim().toLowerCase(), pin = document.getElementById('regPin').value.trim();
-      if (!displayName || u.length < 3 || pin.length < 4) { showToast('Lengkapi nama, username, dan PIN min. 4 digit.', '⚠️', true); return; }
+      const u = document.getElementById('loginUsername').value.trim().toLowerCase();
+      const p = document.getElementById('loginPin').value.trim();
       const cfg = getAuthConfig();
-      if (cfg.users[u]) { showToast('Username sudah dipakai.', '⚠️', true); return; }
-      const user = { displayName, role: 'ASSISTANT', pin, email, recoveryCode: `${u.toUpperCase()}-REC-${Math.floor(1000 + Math.random() * 9000)}` };
-      cfg.users[u] = user; cfg.sessionUsername = u; saveAuthConfig(cfg); enterAuthenticatedSession(u, user);
+      const user = cfg.users[u];
+      if (!user || user.role === 'VIEWER' || p !== user.pin) {
+        showToast('Username atau PIN petugas salah.', '🔒', true);
+        return;
+      }
+      cfg.sessionUsername = u;
+      cfg.sessionExpiresAt = Date.now() + SESSION_TTL_MS;
+      saveAuthConfig(cfg);
+      document.getElementById('loginPin').value = '';
+      enterAuthenticatedSession(u, user);
+      showToast(`Selamat datang, ${user.displayName}!`, '🔐');
     }
     function enterAuthenticatedSession(u, user) {
       state.username = u; state.displayName = user?.displayName || u; state.role = user?.role || 'VIEWER'; state.authenticated = true;
@@ -736,9 +736,14 @@
       applyRolePermissions(); switchTab('beranda', true); renderAll();
     }
     function logoutSession() {
-      const cfg = getAuthConfig(); cfg.sessionUsername = null; saveAuthConfig(cfg);
+      const cfg = getAuthConfig();
+      cfg.sessionUsername = null;
+      cfg.sessionExpiresAt = 0;
+      saveAuthConfig(cfg);
       toggleStaffAuthDrawer(false);
-      document.getElementById('appShell').classList.add('hidden'); document.getElementById('mobileBottomNav').classList.add('hidden'); document.getElementById('loginScreen').classList.remove('hidden');
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('mobileBottomNav').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
     }
     function openPinModal() {
       if (!isPrivilegedRole()) return;
@@ -970,8 +975,8 @@
     function copyWAreport() { navigator.clipboard?.writeText(document.getElementById('waReportBox').value); showToast('Disalin!', '📋'); }
     function copyAnomalyQuick() { copyWAreport(); }
     function exportRekapExcel() { const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(getFilteredRows()), 'Absensi'); XLSX.writeFile(wb, 'ABSENSI_CAPT_V14.xlsx'); }
-    function downloadBackupJson() { const b = new Blob([JSON.stringify(state.rows)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'backup_capt.json'; a.click(); }
-    function handleRestoreJson(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { state.rows = JSON.parse(ev.target.result); saveState(); renderAll(); }; r.readAsText(f); }
+    function downloadBackupJson() { const b = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), rows: state.rows, approvals: state.approvals, auditLogs: state.auditLogs })], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'backup_capt.json'; a.click(); }
+    function handleRestoreJson(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { const d = JSON.parse(ev.target.result); state.rows = Array.isArray(d) ? d : (d.rows || []); state.approvals = d.approvals || state.approvals; state.auditLogs = d.auditLogs || state.auditLogs; saveState(); renderAll(); }; r.readAsText(f); }
     function saveDriveConfig() { localStorage.setItem(DRIVE_KEY, document.getElementById('driveWebhookUrl').value.trim()); showToast('URL tersimpan.', '☁️'); }
     async function syncToDrive() { const u = localStorage.getItem(DRIVE_KEY); if (u) await fetch(u, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ rows: state.rows }) }); showToast('Dikirim ke Drive.', '☁️'); }
     async function loadFromDrive() { const u = localStorage.getItem(DRIVE_KEY); if (!u) return; const d = await (await fetch(u)).json(); if (d.rows) { state.rows = d.rows; saveState(); renderAll(); } }
@@ -999,8 +1004,9 @@
       applyTheme(localStorage.getItem(THEME_KEY) || 'light');
       document.getElementById('driveWebhookUrl').value = localStorage.getItem(DRIVE_KEY) || '';
       if (!loadState()) loadSampleData(); else { populateFilters(); renderAll(); }
-      const cfg = getAuthConfig(), active = cfg.sessionUsername && cfg.users[cfg.sessionUsername];
-      if (active) enterAuthenticatedSession(cfg.sessionUsername, active);
+      const cfg = getAuthConfig();
+      const validSession = cfg.sessionUsername && cfg.users[cfg.sessionUsername] && Date.now() < Number(cfg.sessionExpiresAt || 0);
+      if (validSession) enterAuthenticatedSession(cfg.sessionUsername, cfg.users[cfg.sessionUsername]);
     });
   </script>
 </body>
