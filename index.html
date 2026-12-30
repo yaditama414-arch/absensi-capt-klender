@@ -74,35 +74,78 @@
     </div>
   </div>
 
-  <!-- Login Screen (Pisah Akun Admin / Asisten / Viewer) -->
-  <div id="loginScreen" class="fixed inset-0 z-[1150] bg-gradient-to-br from-[#081a33] via-[#0b2545] to-[#13315c] flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-6 space-y-4 animate-slide-up">
+  <!-- Auth Screen (Sosial Media Sign In / Sign Up Style) -->
+  <div id="loginScreen" class="fixed inset-0 z-[1150] bg-gradient-to-br from-[#081a33] via-[#0b2545] to-[#13315c] flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-6 space-y-5 animate-slide-up my-auto">
       <div class="flex items-center gap-3">
-        <div class="w-12 h-12 rounded-2xl bg-cap-dark text-white flex items-center justify-center text-2xl">🛡️</div>
+        <div class="w-12 h-12 rounded-2xl bg-cap-dark text-white flex items-center justify-center text-2xl shadow-md">🛡️</div>
         <div>
-          <h1 class="text-lg font-extrabold text-cap-dark">Login ABSENSI CAPT</h1>
-          <p class="text-xs text-slate-500">PPSU Kelurahan Klender • Akun Terpisah</p>
+          <h1 class="text-lg font-extrabold text-cap-dark tracking-tight">ABSENSI CAPT</h1>
+          <p class="text-xs text-slate-500">PPSU Kelurahan Klender • Portal Akun</p>
         </div>
       </div>
 
-      <form onsubmit="handleLoginSubmit(event)" class="space-y-3">
+      <!-- Auth Mode Switcher -->
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+        <button type="button" id="authTabSignIn" onclick="switchAuthMode('signin')" class="py-2 rounded-xl text-xs font-extrabold bg-white text-cap-dark shadow-sm transition">Sign In</button>
+        <button type="button" id="authTabSignUp" onclick="switchAuthMode('signup')" class="py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition">Buat Akun</button>
+      </div>
+
+      <!-- Sign In Form -->
+      <form id="signInForm" onsubmit="handleSignInSubmit(event)" class="space-y-3.5">
         <div>
-          <label for="loginAccount" class="block text-xs font-bold text-slate-700 mb-1">Pilih Akun</label>
-          <select id="loginAccount" onchange="onLoginAccountChange()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold">
-            <option value="ADMIN">Yoga Aditama — Admin (Akses Penuh & ACC)</option>
-            <option value="ASSISTANT">Muhamad Reza Syarif — Asisten (Edit & Ajukan ACC)</option>
-            <option value="VIEWER">Viewer — Pemantau Ringkasan Absen</option>
-          </select>
+          <label for="loginUsername" class="block text-xs font-bold text-slate-700 mb-1">Username</label>
+          <input id="loginUsername" type="text" autocomplete="username" placeholder="contoh: yoga, reza, atau viewer" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600" />
         </div>
 
         <div id="loginPinGroup">
-          <label for="loginPin" class="block text-xs font-bold text-slate-700 mb-1">PIN / Kode Akses</label>
-          <input id="loginPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Masukkan PIN akun" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold" />
-          <p id="loginHint" class="text-[11px] text-slate-500 mt-1">Default awal: Admin <b>1234</b> • Asisten <b>5678</b> (bisa diganti setelah login).</p>
+          <div class="flex items-center justify-between mb-1">
+            <label for="loginPin" class="block text-xs font-bold text-slate-700">PIN / Password</label>
+            <button type="button" onclick="togglePasswordVisibility('loginPin', this)" class="text-[11px] font-bold text-blue-600 hover:underline">Tampilkan</button>
+          </div>
+          <input id="loginPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Masukkan PIN akun" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600" />
         </div>
 
-        <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-extrabold shadow">
-          Masuk ke Sistem
+        <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-extrabold shadow-md transition">
+          Sign In
+        </button>
+
+        <div class="pt-1 border-t border-slate-100 space-y-2">
+          <p class="text-[11px] font-semibold text-slate-500 text-center">Akses cepat (isi otomatis username &amp; demo):</p>
+          <div class="grid grid-cols-3 gap-1.5 text-[11px] font-bold">
+            <button type="button" onclick="prefillDemoUser('yoga')" class="py-1.5 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">Admin (yoga)</button>
+            <button type="button" onclick="prefillDemoUser('reza')" class="py-1.5 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">Asisten (reza)</button>
+            <button type="button" onclick="quickViewerSignIn()" class="py-1.5 px-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200">Masuk Viewer</button>
+          </div>
+          <p class="text-[10px] text-slate-400 text-center">Default lokal: <b>yoga</b> / 1234 • <b>reza</b> / 5678 • <b>viewer</b> (tanpa PIN)</p>
+        </div>
+      </form>
+
+      <!-- Sign Up Form (Local Account Creation) -->
+      <form id="signUpForm" onsubmit="handleSignUpSubmit(event)" class="space-y-3 hidden">
+        <div>
+          <label for="regDisplayName" class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap</label>
+          <input id="regDisplayName" type="text" placeholder="Contoh: Budi Santoso" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold" />
+        </div>
+        <div>
+          <label for="regUsername" class="block text-xs font-bold text-slate-700 mb-1">Username Baru</label>
+          <input id="regUsername" type="text" placeholder="huruf kecil, tanpa spasi" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="regRole" class="block text-xs font-bold text-slate-700 mb-1">Level Akses</label>
+            <select id="regRole" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold">
+              <option value="VIEWER">Viewer (Pantau)</option>
+              <option value="ASSISTANT">Asisten (Ajukan Edit)</option>
+            </select>
+          </div>
+          <div>
+            <label for="regPin" class="block text-xs font-bold text-slate-700 mb-1">PIN (min. 4 digit)</label>
+            <input id="regPin" type="password" inputmode="numeric" placeholder="Opsional utk Viewer" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold" />
+          </div>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-cap-dark hover:bg-cap-navy text-white text-sm font-extrabold shadow transition">
+          Daftar &amp; Sign In
         </button>
       </form>
     </div>
@@ -130,19 +173,22 @@
           <span>📝 Permintaan Perubahan</span>
           <span id="pendingBadgeSide" class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-400 text-slate-950">0</span>
         </button>
-        <button type="button" onclick="switchTab('ai')" data-nav="ai" data-nav-restricted="1" class="side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">✨ CAPT AI & Laporan</button>
-        <button type="button" onclick="switchTab('upload')" data-nav="upload" data-nav-restricted="1" class="side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">☁️ Drive & Upload X105</button>
+        <button type="button" onclick="switchTab('ai')" data-nav="ai" data-nav-restricted="1" class="side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">✨ CAPT AI &amp; Laporan</button>
+        <button type="button" onclick="switchTab('upload')" data-nav="upload" data-nav-restricted="1" class="side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">☁️ Drive &amp; Upload X105</button>
       </nav>
 
       <div class="p-4 border-t border-white/10 text-xs text-blue-200 space-y-2">
-        <div class="bg-white/10 rounded-xl p-3 space-y-2">
-          <div>
-            <p class="font-bold text-white" id="roleLabelSide">Admin: Yoga Aditama</p>
-            <p class="text-[11px] text-blue-200 mt-0.5" id="sessionStatusSide">Sesi aktif terverifikasi</p>
+        <div class="bg-white/10 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center gap-2.5">
+            <div id="avatarSide" class="w-9 h-9 rounded-full bg-blue-500 text-white font-extrabold flex items-center justify-center shrink-0">YA</div>
+            <div class="min-w-0">
+              <p class="font-bold text-white truncate" id="roleLabelSide">Yoga Aditama</p>
+              <p class="text-[11px] text-blue-200 truncate" id="sessionStatusSide">@yoga • Admin</p>
+            </div>
           </div>
           <div class="flex gap-1.5">
             <button type="button" onclick="openPinModal()" class="flex-1 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white">Ganti PIN</button>
-            <button type="button" onclick="logoutSession()" class="flex-1 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-[11px] font-bold text-white">Keluar</button>
+            <button type="button" onclick="logoutSession()" class="flex-1 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-[11px] font-bold text-white">Sign Out</button>
           </div>
         </div>
         <p class="text-[10px] text-blue-300/80 text-center">© 2026 Yoga Aditama • Hak Cipta Dilindungi</p>
@@ -159,8 +205,8 @@
             <p id="pageSubtitle" class="text-xs text-slate-500">104 Karyawan PPSU + 5 Koordinator • Kelurahan Klender</p>
           </div>
           <div class="flex items-center gap-2">
-            <span id="activeUserBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-900">Admin: Yoga</span>
-            <button type="button" onclick="logoutSession()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">Ganti Akun</button>
+            <span id="activeUserBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-900">@yoga</span>
+            <button type="button" onclick="logoutSession()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">Sign Out</button>
           </div>
         </div>
       </header>
@@ -219,8 +265,8 @@
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 class="text-sm font-extrabold text-cap-dark">Validasi Kuota & Kelengkapan Data Harian</h3>
-                <p id="validationMeta" class="text-xs text-slate-500">Memeriksa 104 PPSU & 5 Koordinator pada tanggal aktif.</p>
+                <h3 class="text-sm font-extrabold text-cap-dark">Validasi Kuota &amp; Kelengkapan Data Harian</h3>
+                <p id="validationMeta" class="text-xs text-slate-500">Memeriksa 104 PPSU &amp; 5 Koordinator pada tanggal aktif.</p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <span id="quotaPpsuBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800">PPSU: 0/104</span>
@@ -260,7 +306,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
                 <h3 class="text-sm font-extrabold text-cap-dark">Koordinator (Terpisah dari PPSU)</h3>
-                <p class="text-[11px] text-slate-500">Klik nama untuk melihat detail absensi & jadwal aktif.</p>
+                <p class="text-[11px] text-slate-500">Klik nama untuk melihat detail absensi &amp; jadwal aktif.</p>
               </div>
               <span id="koorQuotaBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">5 Koordinator</span>
             </div>
@@ -271,7 +317,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
                 <h3 class="text-sm font-extrabold text-cap-dark">Personel PPSU Kelurahan Klender</h3>
-                <p class="text-[11px] text-slate-500">Klik nama untuk melihat detail absensi & jadwal aktif.</p>
+                <p class="text-[11px] text-slate-500">Klik nama untuk melihat detail absensi &amp; jadwal aktif.</p>
               </div>
               <span id="ppsuQuotaBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800">104 / 104 PPSU</span>
             </div>
@@ -298,7 +344,7 @@
                   <tr>
                     <th class="px-4 py-2.5">Nama</th>
                     <th class="px-3 py-2.5">Tanggal</th>
-                    <th class="px-3 py-2.5">Tim & Jadwal</th>
+                    <th class="px-3 py-2.5">Tim &amp; Jadwal</th>
                     <th class="px-3 py-2.5">Masuk</th>
                     <th class="px-3 py-2.5">Pulang</th>
                     <th class="px-3 py-2.5">Status</th>
@@ -315,7 +361,7 @@
         <section id="tab-rekap" class="tab-panel hidden space-y-3">
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-              <h3 class="text-sm font-extrabold text-cap-dark">Rekapitulasi & Skor Kedisiplinan per Personel</h3>
+              <h3 class="text-sm font-extrabold text-cap-dark">Rekapitulasi &amp; Skor Kedisiplinan per Personel</h3>
               <button type="button" onclick="exportRekapExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500">📥 Export Multi-Sheet Excel</button>
             </div>
             <div class="overflow-x-auto">
@@ -346,7 +392,7 @@
 
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
             <div class="flex items-center justify-between">
-              <h3 class="text-sm font-extrabold text-cap-dark">Audit Log / Riwayat ACC & Perubahan</h3>
+              <h3 class="text-sm font-extrabold text-cap-dark">Audit Log / Riwayat ACC &amp; Perubahan</h3>
               <span id="auditLogCount" class="text-xs font-bold text-slate-500">0 catatan</span>
             </div>
             <div id="auditLogList" class="space-y-2 text-xs"></div>
@@ -373,7 +419,7 @@
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 class="text-base font-extrabold text-cap-dark">CAPT AI Adaptif (Skor Disiplin & Anomali Jam Masuk)</h3>
+                <h3 class="text-base font-extrabold text-cap-dark">CAPT AI Adaptif (Skor Disiplin &amp; Anomali Jam Masuk)</h3>
                 <p id="aiMemoryStats" class="text-xs text-slate-500">0 koreksi tersimpan</p>
               </div>
               <div class="flex items-center gap-2">
@@ -387,7 +433,7 @@
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 class="text-base font-extrabold text-cap-dark">Generator Laporan WhatsApp (Per Tim & Anomali)</h3>
+                <h3 class="text-base font-extrabold text-cap-dark">Generator Laporan WhatsApp (Per Tim &amp; Anomali)</h3>
                 <p id="aiAutoStatus" class="text-xs text-slate-500">Rangkuman harian dibuat otomatis saat data masuk/berubah.</p>
               </div>
               <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">⚡ Auto Daily AI</span>
@@ -395,11 +441,11 @@
             <div class="flex flex-wrap items-center gap-2">
               <select id="waReportScope" onchange="buildWAreport(false)" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800">
                 <option value="ALL">Semua 9 Tim (Ringkasan)</option>
-                <option value="ANOMALY">Fokus Anomali (Alpha & Kosong)</option>
+                <option value="ANOMALY">Fokus Anomali (Alpha &amp; Kosong)</option>
               </select>
               <button type="button" onclick="buildWAreport(true)" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-500">✨ Perbarui Laporan</button>
               <button type="button" onclick="copyWAreport()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500">📋 Salin Teks</button>
-              <button type="button" onclick="copyAnomalyQuick()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-500">🚨 Salin Alpha & Kosong</button>
+              <button type="button" onclick="copyAnomalyQuick()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-500">🚨 Salin Alpha &amp; Kosong</button>
             </div>
             <textarea id="waReportBox" rows="9" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm" placeholder="Rangkuman otomatis akan muncul di sini..."></textarea>
           </div>
@@ -480,7 +526,7 @@
   <!-- Modal Ajukan / Edit Status & Tim/Jadwal -->
   <div id="editModal" class="fixed inset-0 z-[1100] hidden bg-slate-900/60 flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-5 space-y-3 animate-slide-up">
-      <h3 id="modalTitle" class="text-base font-extrabold text-cap-dark">Edit Status & Tim/Jadwal</h3>
+      <h3 id="modalTitle" class="text-base font-extrabold text-cap-dark">Edit Status &amp; Tim/Jadwal</h3>
 
       <div>
         <label for="modalTim" class="block text-[11px] font-bold text-slate-600 mb-1">Tim / Jadwal Shift</label>
@@ -531,7 +577,7 @@
     const STORAGE_KEY = 'absensi_cap_klender_v6';
     const AI_MEMORY_KEY = 'absensi_cap_ai_memory_v6';
     const DRIVE_KEY = 'absensi_cap_drive_url_v1';
-    const AUTH_KEY = 'absensi_cap_auth_v1';
+    const AUTH_KEY = 'absensi_cap_auth_v2';
 
     const SHIFT_RULES = {
       'TIM TAMAN': { start: '07:00', end: '15:00', grace: 0, label: 'Taman (07-15)', category: 'TIM TAMAN' },
@@ -588,6 +634,8 @@
     let state = {
       authenticated: false,
       role: 'VIEWER',
+      username: 'viewer',
+      displayName: 'Viewer',
       rows: [],
       approvals: [],
       auditLogs: [],
@@ -604,16 +652,20 @@
 
     function getAuthConfig() {
       const defaults = {
-        pins: { ADMIN: '1234', ASSISTANT: '5678' },
-        sessionRole: null
+        users: {
+          yoga: { displayName: 'Yoga Aditama', role: 'ADMIN', pin: '1234' },
+          reza: { displayName: 'Muhamad Reza Syarif', role: 'ASSISTANT', pin: '5678' },
+          viewer: { displayName: 'Viewer', role: 'VIEWER', pin: '' }
+        },
+        sessionUsername: null
       };
       try {
         const raw = localStorage.getItem(AUTH_KEY);
         if (!raw) return defaults;
         const parsed = JSON.parse(raw);
         return {
-          pins: { ...defaults.pins, ...(parsed.pins || {}) },
-          sessionRole: parsed.sessionRole || null
+          users: { ...defaults.users, ...(parsed.users || {}) },
+          sessionUsername: parsed.sessionUsername || null
         };
       } catch (e) {
         return defaults;
@@ -624,32 +676,91 @@
       try { localStorage.setItem(AUTH_KEY, JSON.stringify(cfg)); } catch (e) {}
     }
 
-    function onLoginAccountChange() {
-      const acc = document.getElementById('loginAccount').value;
-      const pinGroup = document.getElementById('loginPinGroup');
-      pinGroup.classList.toggle('hidden', acc === 'VIEWER');
-      document.getElementById('loginPin').value = '';
+    function switchAuthMode(mode) {
+      const isSignUp = mode === 'signup';
+      document.getElementById('signInForm').classList.toggle('hidden', isSignUp);
+      document.getElementById('signUpForm').classList.toggle('hidden', !isSignUp);
+      document.getElementById('authTabSignIn').className = !isSignUp
+        ? 'py-2 rounded-xl text-xs font-extrabold bg-white text-cap-dark shadow-sm transition'
+        : 'py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('authTabSignUp').className = isSignUp
+        ? 'py-2 rounded-xl text-xs font-extrabold bg-white text-cap-dark shadow-sm transition'
+        : 'py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition';
     }
 
-    function handleLoginSubmit(ev) {
-      ev.preventDefault();
-      const acc = document.getElementById('loginAccount').value;
+    function togglePasswordVisibility(inputId, btn) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      const isPw = el.type === 'password';
+      el.type = isPw ? 'text' : 'password';
+      if (btn) btn.textContent = isPw ? 'Sembunyikan' : 'Tampilkan';
+    }
+
+    function prefillDemoUser(uname) {
+      document.getElementById('loginUsername').value = uname;
+      document.getElementById('loginPin').value = uname === 'yoga' ? '1234' : uname === 'reza' ? '5678' : '';
+      document.getElementById('loginPin').focus();
+    }
+
+    function quickViewerSignIn() {
       const cfg = getAuthConfig();
-      if (acc === 'ADMIN' || acc === 'ASSISTANT') {
-        const pin = document.getElementById('loginPin').value.trim();
-        if (pin !== cfg.pins[acc]) {
-          showToast('PIN akun salah.', '🔒', true);
-          return;
-        }
-      }
-      cfg.sessionRole = acc;
+      cfg.sessionUsername = 'viewer';
       saveAuthConfig(cfg);
-      enterAuthenticatedSession(acc);
-      showToast(`Berhasil login sebagai ${acc === 'ADMIN' ? 'Yoga Aditama (Admin)' : acc === 'ASSISTANT' ? 'Reza (Asisten)' : 'Viewer'}.`, '🔐');
+      enterAuthenticatedSession('viewer', cfg.users.viewer);
+      showToast('Sign in sebagai Viewer.', '👀');
     }
 
-    function enterAuthenticatedSession(role) {
-      state.role = (role === 'ADMIN' || role === 'ASSISTANT') ? role : 'VIEWER';
+    function handleSignInSubmit(ev) {
+      ev.preventDefault();
+      const uname = document.getElementById('loginUsername').value.trim().toLowerCase();
+      const pin = document.getElementById('loginPin').value.trim();
+      const cfg = getAuthConfig();
+      const user = cfg.users[uname];
+      if (!user) {
+        showToast('Username tidak ditemukan.', '🔒', true);
+        return;
+      }
+      if (user.role !== 'VIEWER' && pin !== user.pin) {
+        showToast('PIN / Password salah.', '🔒', true);
+        return;
+      }
+      cfg.sessionUsername = uname;
+      saveAuthConfig(cfg);
+      enterAuthenticatedSession(uname, user);
+      showToast(`Selamat datang, ${user.displayName}!`, '🔐');
+    }
+
+    function handleSignUpSubmit(ev) {
+      ev.preventDefault();
+      const displayName = document.getElementById('regDisplayName').value.trim();
+      const uname = document.getElementById('regUsername').value.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+      const role = document.getElementById('regRole').value === 'ASSISTANT' ? 'ASSISTANT' : 'VIEWER';
+      const pin = document.getElementById('regPin').value.trim();
+      if (!displayName || uname.length < 3) {
+        showToast('Isi nama lengkap & username minimal 3 karakter.', '⚠️', true);
+        return;
+      }
+      if (role !== 'VIEWER' && pin.length < 4) {
+        showToast('Akun Asisten wajib memiliki PIN minimal 4 digit.', '⚠️', true);
+        return;
+      }
+      const cfg = getAuthConfig();
+      if (cfg.users[uname]) {
+        showToast('Username sudah terdaftar.', '⚠️', true);
+        return;
+      }
+      const newUser = { displayName, role, pin: role === 'VIEWER' ? '' : pin };
+      cfg.users[uname] = newUser;
+      cfg.sessionUsername = uname;
+      saveAuthConfig(cfg);
+      enterAuthenticatedSession(uname, newUser);
+      showToast(`Akun @${uname} dibuat & siap digunakan.`, '🎉');
+    }
+
+    function enterAuthenticatedSession(uname, userObj) {
+      state.username = uname;
+      state.displayName = userObj?.displayName || uname;
+      state.role = (userObj?.role === 'ADMIN' || userObj?.role === 'ASSISTANT') ? userObj.role : 'VIEWER';
       state.authenticated = true;
       document.getElementById('loginScreen').classList.add('hidden');
       document.getElementById('appShell').classList.remove('hidden');
@@ -661,15 +772,16 @@
 
     function logoutSession() {
       const cfg = getAuthConfig();
-      cfg.sessionRole = null;
+      cfg.sessionUsername = null;
       saveAuthConfig(cfg);
       state.authenticated = false;
       document.getElementById('appShell').classList.add('hidden');
       document.getElementById('mobileBottomNav').classList.add('hidden');
       document.getElementById('loginScreen').classList.remove('hidden');
-      document.getElementById('loginAccount').value = 'VIEWER';
-      onLoginAccountChange();
-      showToast('Sesi ditutup. Silakan pilih akun login.', '🔒');
+      document.getElementById('loginUsername').value = '';
+      document.getElementById('loginPin').value = '';
+      switchAuthMode('signin');
+      showToast('Anda telah Sign Out.', '👋');
     }
 
     function openPinModal() {
@@ -687,8 +799,10 @@
       const pin = document.getElementById('newPinInput').value.trim();
       if (pin.length < 4) { showToast('PIN minimal 4 karakter.', '⚠️', true); return; }
       const cfg = getAuthConfig();
-      cfg.pins[state.role] = pin;
-      saveAuthConfig(cfg);
+      if (cfg.users[state.username]) {
+        cfg.users[state.username].pin = pin;
+        saveAuthConfig(cfg);
+      }
       closePinModal();
       showToast('PIN akun aktif berhasil diperbarui.', '🔑');
     }
@@ -716,7 +830,7 @@
         ts: new Date().toLocaleString('id-ID'),
         action, nama, tanggal: tanggal || '-',
         fromStatus: fromStatus || '-', toStatus: toStatus || '-',
-        actor: actor || (state.role === 'ADMIN' ? 'Yoga Aditama (Admin)' : 'Muhamad Reza Syarif (Asisten)'),
+        actor: actor || `${state.displayName} (@${state.username})`,
         reason: reason || ''
       });
       state.auditLogs = state.auditLogs.slice(0, 100);
@@ -964,13 +1078,13 @@
             const oldStatus = row.status;
             const computedStatus = ['SAKIT', 'IZIN', 'CUTI', 'LIBUR'].includes(row.status) ? row.status : evaluateAttendance({ ...row, tim: parsed.targetShiftKey, status: '' }).status;
             if (state.role === 'ASSISTANT') {
-              state.approvals.unshift({ id: Date.now() + Math.random(), rowId: row.id, nama: row.nama, tanggal: row.tanggal, fromStatus: `${oldTim} • ${oldStatus}`, requestedBy: 'Muhamad Reza Syarif', newStatus: `TIM ${parsed.targetShiftKey} • ${computedStatus}`, newTim: parsed.targetShiftKey, newRawStatus: ['SAKIT', 'IZIN', 'CUTI', 'LIBUR'].includes(row.status) ? row.status : '', reason: `Voice Note AI: "${rawText}"`, status: 'PENDING' });
-              appendAuditLog({ action: 'VOICE_AJUKAN_TIM', nama: row.nama, tanggal: row.tanggal, fromStatus: `${oldTim} • ${oldStatus}`, toStatus: `TIM ${parsed.targetShiftKey} • ${computedStatus}`, actor: 'Muhamad Reza Syarif (Asisten)', reason: rawText });
+              state.approvals.unshift({ id: Date.now() + Math.random(), rowId: row.id, nama: row.nama, tanggal: row.tanggal, fromStatus: `${oldTim} • ${oldStatus}`, requestedBy: `${state.displayName} (@${state.username})`, newStatus: `TIM ${parsed.targetShiftKey} • ${computedStatus}`, newTim: parsed.targetShiftKey, newRawStatus: ['SAKIT', 'IZIN', 'CUTI', 'LIBUR'].includes(row.status) ? row.status : '', reason: `Voice Note AI: "${rawText}"`, status: 'PENDING' });
+              appendAuditLog({ action: 'VOICE_AJUKAN_TIM', nama: row.nama, tanggal: row.tanggal, fromStatus: `${oldTim} • ${oldStatus}`, toStatus: `TIM ${parsed.targetShiftKey} • ${computedStatus}`, reason: rawText });
               touched++; summaryLines.push(`• ${row.nama}: diajukan pindah tim ${oldTim} → <b>${parsed.targetShiftKey}</b>.`);
             } else {
               row.tim = parsed.targetShiftKey; row.status = computedStatus; row.catatan = `Voice Note AI: pindah ke ${parsed.targetShiftKey}`;
               recordCorrection(row.nama, oldStatus, `${row.tim} • ${row.status}`);
-              appendAuditLog({ action: 'VOICE_UBAH_TIM', nama: row.nama, tanggal: row.tanggal, fromStatus: `${oldTim} • ${oldStatus}`, toStatus: `${row.tim} • ${row.status}`, actor: 'Yoga Aditama (Admin)', reason: rawText });
+              appendAuditLog({ action: 'VOICE_UBAH_TIM', nama: row.nama, tanggal: row.tanggal, fromStatus: `${oldTim} • ${oldStatus}`, toStatus: `${row.tim} • ${row.status}`, reason: rawText });
               touched++; summaryLines.push(`• ${row.nama}: tim ${oldTim} → <b>${row.tim}</b> (${row.status}).`);
             }
           });
@@ -992,14 +1106,14 @@
           const isLateOrMissing = ev.status === 'TELAT' || ev.status === 'ALPHA' || !parseMinutes(row.masuk);
           if (parsed.onlyIfLateOrMissing && !isLateOrMissing) { summaryLines.push(`• ${row.nama}: sudah tepat waktu, dilewati.`); return; }
           if (state.role === 'ASSISTANT') {
-            state.approvals.unshift({ id: Date.now() + Math.random(), rowId: row.id, nama: row.nama, tanggal: row.tanggal, fromStatus: `${row.status} (${row.masuk || '-'})`, requestedBy: 'Muhamad Reza Syarif', newStatus: `MASUK ${parsed.targetTime}`, reason: `Voice Note AI: "${rawText}"`, status: 'PENDING' });
-            appendAuditLog({ action: 'VOICE_AJUKAN', nama: row.nama, tanggal: row.tanggal, fromStatus: row.masuk || row.status, toStatus: `MASUK ${parsed.targetTime}`, actor: 'Muhamad Reza Syarif (Asisten)', reason: rawText });
+            state.approvals.unshift({ id: Date.now() + Math.random(), rowId: row.id, nama: row.nama, tanggal: row.tanggal, fromStatus: `${row.status} (${row.masuk || '-'})`, requestedBy: `${state.displayName} (@${state.username})`, newStatus: `MASUK ${parsed.targetTime}`, reason: `Voice Note AI: "${rawText}"`, status: 'PENDING' });
+            appendAuditLog({ action: 'VOICE_AJUKAN', nama: row.nama, tanggal: row.tanggal, fromStatus: row.masuk || row.status, toStatus: `MASUK ${parsed.targetTime}`, reason: rawText });
             touched++; summaryLines.push(`• ${row.nama}: diajukan ke antrean ACC Admin.`);
           } else {
             const oldMasuk = row.masuk || '-'; const oldStatus = row.status;
             row.masuk = parsed.targetTime; row.status = 'HADIR'; row.catatan = `Voice Note AI (${parsed.targetTime})`; row.status = evaluateAttendance(row).status;
             recordCorrection(row.nama, oldStatus, row.status);
-            appendAuditLog({ action: 'VOICE_ADMIN', nama: row.nama, tanggal: row.tanggal, fromStatus: `${oldStatus} (${oldMasuk})`, toStatus: `${row.status} (${row.masuk})`, actor: 'Yoga Aditama (Admin)', reason: rawText });
+            appendAuditLog({ action: 'VOICE_ADMIN', nama: row.nama, tanggal: row.tanggal, fromStatus: `${oldStatus} (${oldMasuk})`, toStatus: `${row.status} (${row.masuk})`, reason: rawText });
             touched++; summaryLines.push(`• ${row.nama}: masuk ${oldMasuk} → ${row.masuk} (${row.status}).`);
           }
         });
@@ -1207,14 +1321,12 @@
 
     function applyRolePermissions() {
       const privileged = isPrivilegedRole();
-      const labels = {
-        ADMIN: 'Admin: Yoga Aditama',
-        ASSISTANT: 'Asisten: Muhamad Reza Syarif',
-        VIEWER: 'Viewer (Pantau Ringkasan)'
-      };
-      document.getElementById('roleLabelSide').textContent = labels[state.role];
-      document.getElementById('activeUserBadge').textContent = state.role === 'ADMIN' ? 'Admin: Yoga' : state.role === 'ASSISTANT' ? 'Asisten: Reza' : 'Viewer';
-      document.getElementById('sessionStatusSide').textContent = privileged ? 'Login PIN terverifikasi' : 'Mode pantau saja';
+      const roleText = state.role === 'ADMIN' ? 'Admin' : state.role === 'ASSISTANT' ? 'Asisten' : 'Viewer';
+      const initials = state.displayName.split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || 'U';
+      document.getElementById('avatarSide').textContent = initials;
+      document.getElementById('roleLabelSide').textContent = state.displayName;
+      document.getElementById('sessionStatusSide').textContent = `@${state.username} • ${roleText}`;
+      document.getElementById('activeUserBadge').textContent = `@${state.username} (${roleText})`;
       document.querySelectorAll('[data-nav-restricted="1"]').forEach(el => el.classList.toggle('hidden', !privileged));
       const mobGrid = document.getElementById('mobileBottomNavGrid');
       if (mobGrid) mobGrid.className = privileged ? 'grid grid-cols-6 gap-1' : 'grid grid-cols-1 gap-1';
@@ -1250,39 +1362,22 @@
       const personRows = state.rows.filter(r => r.nama.toUpperCase() === nama.toUpperCase());
       const activeRow = (tgl ? personRows.find(r => r.tanggal === tgl) : null) || personRows[0];
       const isKoor = KOOR_SET.has(nama.toUpperCase());
-
       document.getElementById('empModalName').textContent = nama;
       document.getElementById('empModalRole').textContent = isKoor ? 'Koordinator Lapangan' : 'Personel PPSU Kelurahan Klender';
-
       const body = document.getElementById('empModalBody');
       if (activeRow) {
         const ev = evaluateAttendance(activeRow);
-        body.innerHTML = `
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-            <div><b>Tanggal:</b> ${activeRow.tanggal || '-'}</div>
-            <div><b>Tim / Jadwal:</b> ${ev.rule.key} (${ev.rule.label})</div>
-            <div><b>Jam Masuk / Pulang:</b> ${activeRow.masuk || '-'} / ${activeRow.pulang || '-'}</div>
-            <div><b>Status:</b> ${activeRow.status}${ev.isKosong && activeRow.status !== 'ALPHA' ? ' ⚠️ Kosong' : ''}</div>
-            <div><b>Catatan:</b> ${activeRow.catatan || '-'}</div>
-          </div>
-        `;
+        body.innerHTML = `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1"><div><b>Tanggal:</b> ${activeRow.tanggal || '-'}</div><div><b>Tim / Jadwal:</b> ${ev.rule.key} (${ev.rule.label})</div><div><b>Jam Masuk / Pulang:</b> ${activeRow.masuk || '-'} / ${activeRow.pulang || '-'}</div><div><b>Status:</b> ${activeRow.status}${ev.isKosong && activeRow.status !== 'ALPHA' ? ' ⚠️ Kosong' : ''}</div><div><b>Catatan:</b> ${activeRow.catatan || '-'}</div></div>`;
       } else {
         body.innerHTML = `<div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">Belum ada data absensi untuk ${nama} pada tanggal aktif.</div>`;
       }
-
       const editBtn = document.getElementById('empModalEditBtn');
-      if (isPrivilegedRole() && activeRow) {
-        editBtn.classList.remove('hidden');
-        editBtn.onclick = () => { closeEmployeeModal(); openEditModal(activeRow.id); };
-      } else {
-        editBtn.classList.add('hidden');
-      }
+      if (isPrivilegedRole() && activeRow) { editBtn.classList.remove('hidden'); editBtn.onclick = () => { closeEmployeeModal(); openEditModal(activeRow.id); }; }
+      else editBtn.classList.add('hidden');
       document.getElementById('employeeModal').classList.remove('hidden');
     }
 
-    function closeEmployeeModal() {
-      document.getElementById('employeeModal').classList.add('hidden');
-    }
+    function closeEmployeeModal() { document.getElementById('employeeModal').classList.add('hidden'); }
 
     function renderAll() {
       const privileged = isPrivilegedRole();
@@ -1423,13 +1518,13 @@
       const computedStatus = rawSelectedStatus || evaluateAttendance({ ...row, tim: newTim, status: '' }).status;
       if (state.role === 'ASSISTANT') {
         const labelStatus = timChanged ? `TIM ${newTim} • ${computedStatus}` : computedStatus;
-        state.approvals.unshift({ id: Date.now(), rowId: row.id, nama: row.nama, tanggal: row.tanggal, fromStatus: `${oldTim} • ${oldStatus}`, requestedBy: 'Muhamad Reza Syarif', newStatus: labelStatus, newTim: timChanged ? newTim : null, newRawStatus: rawSelectedStatus, reason, status: 'PENDING' });
-        appendAuditLog({ action: timChanged ? 'AJUKAN_TIM_JADWAL' : 'AJUKAN_EDIT', nama: row.nama, tanggal: row.tanggal, fromStatus: `${oldTim} • ${oldStatus}`, toStatus: labelStatus, actor: 'Muhamad Reza Syarif (Asisten)', reason });
+        state.approvals.unshift({ id: Date.now(), rowId: row.id, nama: row.nama, tanggal: row.tanggal, fromStatus: `${oldTim} • ${oldStatus}`, requestedBy: `${state.displayName} (@${state.username})`, newStatus: labelStatus, newTim: timChanged ? newTim : null, newRawStatus: rawSelectedStatus, reason, status: 'PENDING' });
+        appendAuditLog({ action: timChanged ? 'AJUKAN_TIM_JADWAL' : 'AJUKAN_EDIT', nama: row.nama, tanggal: row.tanggal, fromStatus: `${oldTim} • ${oldStatus}`, toStatus: labelStatus, reason });
         saveState(); renderAll(); closeEditModal(); showToast('Pengajuan edit dikirim ke Admin (Yoga).', '📝'); return;
       }
       row.tim = newTim; row.status = computedStatus; row.catatan = reason;
       recordCorrection(row.nama, oldStatus, `${row.tim} • ${row.status}`);
-      appendAuditLog({ action: timChanged ? 'UBAH_TIM_ADMIN' : 'EDIT_ADMIN', nama: row.nama, tanggal: row.tanggal, fromStatus: `${oldTim} • ${oldStatus}`, toStatus: `${newTim} • ${row.status}`, actor: 'Yoga Aditama (Admin)', reason });
+      appendAuditLog({ action: timChanged ? 'UBAH_TIM_ADMIN' : 'EDIT_ADMIN', nama: row.nama, tanggal: row.tanggal, fromStatus: `${oldTim} • ${oldStatus}`, toStatus: `${newTim} • ${row.status}`, reason });
       saveState(); renderAll(); closeEditModal(); showToast('Perubahan disimpan & dicatat di Audit Log!', '✅');
     }
 
@@ -1451,7 +1546,7 @@
           recordCorrection(app.nama, oldStatus, `${row.tim} • ${row.status}`);
         }
       }
-      appendAuditLog({ action: decision === 'APPROVED' ? 'ACC_ADMIN' : 'TOLAK_ADMIN', nama: app.nama, tanggal: app.tanggal, fromStatus: oldStatus, toStatus: app.newStatus, actor: 'Yoga Aditama (Admin)', reason: app.reason || `Pengajuan dari ${app.requestedBy}` });
+      appendAuditLog({ action: decision === 'APPROVED' ? 'ACC_ADMIN' : 'TOLAK_ADMIN', nama: app.nama, tanggal: app.tanggal, fromStatus: oldStatus, toStatus: app.newStatus, reason: app.reason || `Pengajuan dari ${app.requestedBy}` });
       saveState(); renderAll(); showToast(decision === 'APPROVED' ? 'Pengajuan di-ACC!' : 'Pengajuan ditolak.', decision === 'APPROVED' ? '✅' : '🛑');
     }
 
@@ -1511,8 +1606,9 @@
       if (!loadState() || !state.rows.length) loadSampleData();
       else { populateFilters(); renderAll(); }
       const auth = getAuthConfig();
-      if (auth.sessionRole) enterAuthenticatedSession(auth.sessionRole);
-      else onLoginAccountChange();
+      const activeUser = auth.sessionUsername && auth.users[auth.sessionUsername];
+      if (activeUser) enterAuthenticatedSession(auth.sessionUsername, activeUser);
+      else switchAuthMode('signin');
     });
   </script>
 </body>
