@@ -170,7 +170,7 @@
             <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4">
               <p class="text-xs font-bold text-amber-800 uppercase">Terlambat</p>
               <p id="kpiTelat" class="text-3xl font-extrabold text-amber-600 mt-1">0</p>
-              <p class="text-[11px] text-amber-700 mt-1">Melewati jam masuk</p>
+              <p class="text-[11px] text-amber-700 mt-1">Langsung Terlambat (0 Toleransi)</p>
             </div>
             <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4">
               <p class="text-xs font-bold text-rose-800 uppercase">Tidak Hadir / Alpha</p>
@@ -233,7 +233,7 @@
                   <tr>
                     <th class="px-4 py-2.5">Nama</th>
                     <th class="px-3 py-2.5">Tanggal</th>
-                    <th class="px-3 py-2.5">Tim</th>
+                    <th class="px-3 py-2.5">Tim & Jadwal</th>
                     <th class="px-3 py-2.5">Masuk</th>
                     <th class="px-3 py-2.5">Pulang</th>
                     <th class="px-3 py-2.5">Status</th>
@@ -260,7 +260,7 @@
                     <th class="px-4 py-2.5">Nama</th>
                     <th class="px-3 py-2.5 text-center">Hadir</th>
                     <th class="px-3 py-2.5 text-center">Telat</th>
-                    <th class="px-3 py-2.5 text-center">Bolong</th>
+                    <th class="px-3 py-2.5 text-center">Kosong</th>
                     <th class="px-3 py-2.5 text-center">Alpha</th>
                     <th class="px-3 py-2.5 text-center">Izin/Sakit/Cuti</th>
                   </tr>
@@ -281,11 +281,11 @@
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 class="text-base font-extrabold text-cap-dark">CAPT AI Adaptif (Belajar dari Koreksi & Riwayat)</h3>
-                <p id="aiMemoryStats" class="text-xs text-slate-500">0 koreksi tersimpan • Ambang telat: 07:05</p>
+                <h3 class="text-base font-extrabold text-cap-dark">CAPT AI Adaptif (Belajar dari Koreksi & Riwayat Shift)</h3>
+                <p id="aiMemoryStats" class="text-xs text-slate-500">0 koreksi tersimpan</p>
               </div>
               <div class="flex items-center gap-2">
-                <button type="button" onclick="trainFromHistory()" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-500">🧠 Latih dari Riwayat</button>
+                <button type="button" onclick="trainFromHistory(true)" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-500">🧠 Latih dari Riwayat</button>
                 <button type="button" onclick="resetAiMemory()" class="px-3 py-1.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold hover:bg-slate-300">Reset Memori</button>
               </div>
             </div>
@@ -381,6 +381,53 @@
     const AI_MEMORY_KEY = 'absensi_cap_ai_memory_v1';
     const DRIVE_KEY = 'absensi_cap_drive_url_v1';
 
+    // 21 JADWAL SHIFT & JAM KERJA PPSU KLENDER - 0 MENIT TOLERANSI KETERLAMBATAN
+    const SHIFT_RULES = {
+      // 1-2. TIM TAMAN
+      'TIM TAMAN': { start: '07:00', end: '15:00', grace: 0, label: 'Taman (07-15)' },
+      'TIM TAMAN WEEKEND': { start: '07:00', end: '12:00', grace: 0, label: 'Taman WE (07-12)' },
+      
+      // 3-4. PPSU GROUP
+      'PPSU GROUP': { start: '07:00', end: '15:00', grace: 0, label: 'Group (07-15)' },
+      'PPSU GROUP WEEKEND': { start: '07:00', end: '12:00', grace: 0, label: 'Group WE (07-12)' },
+      
+      // 5-6. PIKET MALAM & PAGI
+      'PIKET MALAM': { start: '15:00', end: '07:00', grace: 0, label: 'Piket Malam (15-07)' },
+      'PIKET PAGI': { start: '07:00', end: '15:00', grace: 0, label: 'Piket Pagi (07-15)' },
+      
+      // 7-8. TIM JALUR
+      'TIM JALUR': { start: '05:30', end: '13:30', grace: 0, label: 'Jalur (05:30-13:30)' },
+      'TIM JALUR WEEKEND': { start: '06:00', end: '12:00', grace: 0, label: 'Jalur WE (06-12)' },
+      
+      // 9-10. PIKET JALUR SORE & MALAM
+      'PIKET JALUR SORE': { start: '15:00', end: '23:00', grace: 0, label: 'Pkt Jalur Sore (15-23)' },
+      'PIKET JALUR MALAM': { start: '23:00', end: '07:00', grace: 0, label: 'Pkt Jalur Malam (23-07)' },
+      
+      // 11-12. TIM PTU
+      'TIM PTU': { start: '07:00', end: '15:00', grace: 0, label: 'PTU (07-15)' },
+      'TIM PTU WEEKEND': { start: '07:00', end: '12:00', grace: 0, label: 'PTU WE (07-12)' },
+      
+      // 13-14. TIM HILUX
+      'TIM HILUX': { start: '07:00', end: '15:00', grace: 0, label: 'Hilux (07-15)' },
+      'TIM HILUX WEEKEND': { start: '07:00', end: '12:00', grace: 0, label: 'Hilux WE (07-12)' },
+      
+      // 15-16. TIM GERMOR
+      'TIM GERMOR': { start: '07:00', end: '15:00', grace: 0, label: 'Germor (07-15)' },
+      'TIM GERMOR WEEKEND': { start: '07:00', end: '12:00', grace: 0, label: 'Germor WE (07-12)' },
+      
+      // 17-18. TIM KANTOR
+      'TIM KANTOR': { start: '07:30', end: '16:00', grace: 0, label: 'Kantor (07:30-16)' },
+      'TIM KANTOR WEEKEND': { start: '07:30', end: '12:00', grace: 0, label: 'Kantor WE (07:30-12)' },
+      
+      // 19-20. TIM QLUE
+      'TIM QLUE': { start: '07:00', end: '15:00', grace: 0, label: 'Qlue (07-15)' },
+      'TIM QLUE WEEKEND': { start: '07:00', end: '12:00', grace: 0, label: 'Qlue WE (07-12)' },
+      
+      // 21. TIM SABER
+      'TIM SABER': { start: '07:00', end: '15:00', grace: 0, label: 'Saber (07-15)' },
+      'TIM SABER WEEKEND': { start: '07:00', end: '12:00', grace: 0, label: 'Saber WE (07-12)' }
+    };
+
     const MASTER_KOORDINATOR = [
       'AHMAD RIZKI',
       'ARDILA VIDIA DHARMA',
@@ -396,7 +443,7 @@
       'DWI SULISTYO','EDO PUJI PANGESTU','ELRICA INDRIARIESYA','ERNI SETYOWATI','FATMAWATI','FIRMANSYAH','GESANG KRIYONO','GIVALDI MUHAMMAD RAVENZA','HARIS HIDAYAT','HARTATIK',
       'ILHAM ALI','INDAH PERMATA SARI','IPAH YULIYANTI','IQRO M. NABIL  AL HARIR','IRVAN','IRWANSYAH','IWAN','IWAN KURNIAWAN','KARLINA','LATIF FEBRI',
       'LUSI SUSANA','MARZUKI','MOCHAMAD IMAM BAHTERA','MOH ZAINI','MOHAMAD SARIFUDIN','MUCHAMMAD HARIES','MUHAMAD FADILAH','MUHAMAD FADLY','MUHAMAD SLAMET','MUHAMBAR S.',
-      'MUHAMMAD REZA SYARIF','MUHAMMAD YUDHA PUTRA','MUHIYA','MUKSIN ALATAS','NANANG SAPUTRA','NUR PRIYANTO','OKI ZT','PANJI','RASIWAN','RIO PURWANTO',
+      'MUHAMBAR S.','MUHAMMAD REZA SYARIF','MUHAMMAD YUDHA PUTRA','MUHIYA','MUKSIN ALATAS','NANANG SAPUTRA','NUR PRIYANTO','OKI ZT','PANJI','RASIWAN','RIO PURWANTO',
       'RISKY SANDY SAPUTRA','RIVALDI PRATAMA PUTRA','RIZKI ANDIKA SAPUTRA','ROCHMAN','ROHIMI','RULLY ADITYA','SARIP HIDAYAT TULLOH','SARMILIH','SETYANINGSIH','SITI EFIANA JAYANTI',
       'SITI MUTIAH','SUCI SUGIANTI','SUKRON RM','SUMARDI','SUMAUDI','SUNGEDI','SUPARDI','SUPRIYANTO','SURI DEWI UTAMI','SUTRISNO',
       'SUYATNO','SYAHRUL FARDIAN','TANES BRAJA M','TEGUH RIYADI','TISNA','TUTI KOMARIYAH','WARSA','WURNITO WASARI','YADI','YAKUB',
@@ -412,9 +459,8 @@
       activeTab: 'beranda',
       editingId: null,
       aiMemory: {
-        lateThresholdMin: 7 * 60 + 5, // 07:05 default adaptif
-        corrections: {}, // { "NAMA|FROM->TO": count }
-        teamBaselines: {}, // { "TIM": count }
+        corrections: {},
+        teamBaselines: {},
         trainedCount: 0
       }
     };
@@ -464,9 +510,93 @@
     }
 
     function formatMinutes(min) {
-      const h = Math.floor(min / 60);
+      const h = Math.floor(min / 60) % 24;
       const m = Math.round(min % 60);
       return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    // AI Deteksi Shift & Aturan jam kerja
+    function getShiftRule(timStr, tanggalStr) {
+      let t = String(timStr || 'PPSU GROUP').trim().toUpperCase();
+      
+      // Deteksi hari weekend (Sabtu=6, Minggu=0)
+      let isWeekend = false;
+      if (tanggalStr) {
+        const d = new Date(tanggalStr);
+        if (!isNaN(d.getTime())) {
+          const day = d.getDay();
+          if (day === 0 || day === 6) isWeekend = true;
+        }
+      }
+
+      // Cari di aturan jadwal shift
+      let matchKey = t;
+      if (isWeekend && !t.includes('WEEKEND') && !t.includes('PIKET')) {
+        const weKey = `${t} WEEKEND`;
+        if (SHIFT_RULES[weKey]) matchKey = weKey;
+      }
+
+      // Fallback jika tidak pas nama timnya
+      if (!SHIFT_RULES[matchKey]) {
+        if (t.includes('TAMAN')) matchKey = isWeekend ? 'TIM TAMAN WEEKEND' : 'TIM TAMAN';
+        else if (t.includes('JALUR') && t.includes('SORE')) matchKey = 'PIKET JALUR SORE';
+        else if (t.includes('JALUR') && t.includes('MALAM')) matchKey = 'PIKET JALUR MALAM';
+        else if (t.includes('JALUR')) matchKey = isWeekend ? 'TIM JALUR WEEKEND' : 'TIM JALUR';
+        else if (t.includes('PIKET') && t.includes('MALAM')) matchKey = 'PIKET MALAM';
+        else if (t.includes('PIKET') && t.includes('PAGI')) matchKey = 'PIKET PAGI';
+        else if (t.includes('PTU')) matchKey = isWeekend ? 'TIM PTU WEEKEND' : 'TIM PTU';
+        else if (t.includes('HILUX')) matchKey = isWeekend ? 'TIM HILUX WEEKEND' : 'TIM HILUX';
+        else if (t.includes('GERMOR')) matchKey = isWeekend ? 'TIM GERMOR WEEKEND' : 'TIM GERMOR';
+        else if (t.includes('KANTOR')) matchKey = isWeekend ? 'TIM KANTOR WEEKEND' : 'TIM KANTOR';
+        else if (t.includes('QLUE')) matchKey = isWeekend ? 'TIM QLUE WEEKEND' : 'TIM QLUE';
+        else if (t.includes('SABER')) matchKey = isWeekend ? 'TIM SABER WEEKEND' : 'TIM SABER';
+        else matchKey = isWeekend ? 'PPSU GROUP WEEKEND' : 'PPSU GROUP';
+      }
+
+      return { key: matchKey, ...SHIFT_RULES[matchKey] };
+    }
+
+    // Fungsi Evaluasi Absensi oleh CAPT AI - 0 Toleransi & "Kosong"
+    function evaluateAttendance(row) {
+      const rule = getShiftRule(row.tim, row.tanggal);
+      const rawStatus = String(row.status || '').toUpperCase();
+
+      if (['SAKIT', 'IZIN', 'CUTI', 'LIBUR'].includes(rawStatus)) {
+        return { status: rawStatus, telatMnt: 0, isKosong: false, rule };
+      }
+
+      const masukMin = parseMinutes(row.masuk);
+      const pulangMin = parseMinutes(row.pulang);
+      const startMin = parseMinutes(rule.start);
+
+      if (masukMin === null && pulangMin === null) {
+        return { status: 'ALPHA', telatMnt: 0, isKosong: false, rule };
+      }
+
+      // Deteksi terlambat (Toleransi 0 menit)
+      let isLate = false;
+      let telatMnt = 0;
+      if (masukMin !== null) {
+        let diff = masukMin - startMin;
+        if (rule.start === '23:00' && masukMin < 6 * 60) {
+          // Piket Malam lintas hari
+          diff = masukMin + (24 * 60 - startMin);
+        }
+        if (diff > 0) { // Lewat 1 menit langsung TELAT
+          isLate = true;
+          telatMnt = diff;
+        }
+      }
+
+      // Deteksi kosong (lupa absen pulang)
+      const isKosong = pulangMin === null;
+
+      return {
+        status: isLate ? 'TELAT' : 'HADIR',
+        telatMnt,
+        isKosong,
+        rule
+      };
     }
 
     function recordCorrection(nama, fromStatus, toStatus) {
@@ -477,51 +607,50 @@
     }
 
     function trainFromHistory(notify = false) {
-      const masukMins = state.rows
-        .filter(r => ['HADIR', 'TELAT'].includes(r.status))
-        .map(r => parseMinutes(r.masuk))
-        .filter(v => v !== null && v >= 5 * 60 && v <= 10 * 60);
-
-      if (masukMins.length >= 5) {
-        const avg = masukMins.reduce((a, b) => a + b, 0) / masukMins.length;
-        state.aiMemory.lateThresholdMin = Math.max(6 * 60 + 45, Math.min(8 * 60, Math.round(avg + 10)));
-      }
+      let evaluatedCount = 0;
+      state.rows.forEach(r => {
+        const evalRes = evaluateAttendance(r);
+        if (r.status !== evalRes.status && !r.catatan) {
+          r.status = evalRes.status;
+          evaluatedCount++;
+        }
+      });
 
       const teamCounts = {};
       state.rows.forEach(r => {
-        const t = r.tim || 'UMUM';
-        teamCounts[t] = (teamCounts[t] || 0) + 1;
+        const rule = getShiftRule(r.tim, r.tanggal);
+        teamCounts[rule.key] = (teamCounts[rule.key] || 0) + 1;
       });
       state.aiMemory.teamBaselines = teamCounts;
       state.aiMemory.trainedCount = (state.aiMemory.trainedCount || 0) + 1;
       saveState();
       renderAiInsights();
-      if (notify) showToast(`AI dilatih ulang! Ambang telat: ${formatMinutes(state.aiMemory.lateThresholdMin)}`, '🧠');
+      if (notify) showToast(`AI berhasil dilatih! ${evaluatedCount} data diselaraskan ke 21 shift (Toleransi 0 Menit).`, '🧠');
     }
 
     function resetAiMemory() {
       state.aiMemory = {
-        lateThresholdMin: 7 * 60 + 5,
         corrections: {},
         teamBaselines: {},
         trainedCount: 0
       };
       saveState();
       renderAiInsights();
-      showToast('Memori adaptif AI direset ke bawaan.', '🧹');
+      showToast('Memori CAPT AI direset ke default.', '🧹');
     }
 
     function computeAiInsights() {
       const byName = {};
       state.rows.forEach(r => {
-        if (!byName[r.nama]) byName[r.nama] = { nama: r.nama, telat: 0, bolong: 0, alpha: 0 };
-        if (r.status === 'TELAT') byName[r.nama].telat++;
-        if (r.status === 'ALPHA') byName[r.nama].alpha++;
-        if (!r.pulang && r.status !== 'ALPHA') byName[r.nama].bolong++;
+        if (!byName[r.nama]) byName[r.nama] = { nama: r.nama, telat: 0, kosong: 0, alpha: 0 };
+        const evalRes = evaluateAttendance(r);
+        if (evalRes.status === 'TELAT') byName[r.nama].telat++;
+        if (evalRes.status === 'ALPHA') byName[r.nama].alpha++;
+        if (evalRes.isKosong) byName[r.nama].kosong++;
       });
 
       const anomalies = Object.values(byName)
-        .map(p => ({ ...p, score: p.alpha * 3 + p.bolong * 2 + p.telat }))
+        .map(p => ({ ...p, score: p.alpha * 3 + p.kosong * 2 + p.telat }))
         .filter(p => p.score >= 3)
         .sort((a, b) => b.score - a.score)
         .slice(0, 5);
@@ -539,40 +668,60 @@
       if (!statsEl || !listEl) return;
 
       const corrCount = Object.values(state.aiMemory.corrections || {}).reduce((a, b) => a + b, 0);
-      statsEl.textContent = `${corrCount} koreksi tersimpan • ${state.aiMemory.trainedCount || 0} sesi adaptasi • Ambang telat: ${formatMinutes(state.aiMemory.lateThresholdMin)}`;
+      statsEl.textContent = `${corrCount} koreksi manual • ${state.aiMemory.trainedCount || 0} sesi latihan • 21 Jadwal Shift Aktif (0 Menit Toleransi)`;
 
       const { anomalies, topCorrections } = computeAiInsights();
       const items = [];
 
       if (topCorrections.length) {
-        items.push(`<div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-950"><b>Pola Koreksi Terpelajar:</b> ${topCorrections.map(([k, v]) => `${k} (${v}x)`).join(', ')}</div>`);
+        items.push(`<div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-950"><b>Pola Koreksi Manual:</b> ${topCorrections.map(([k, v]) => `${k} (${v}x)`).join(', ')}</div>`);
       }
       if (anomalies.length) {
-        items.push(`<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950"><b>Anomali Berulang:</b> ${anomalies.map(a => `${a.nama} [A:${a.alpha}, B:${a.bolong}, T:${a.telat}]`).join(' • ')}</div>`);
+        items.push(`<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950"><b>Anomali Berulang (PPSU Sering Telat/Alpha):</b> ${anomalies.map(a => `${a.nama} [Alpha:${a.alpha}, Kosong:${a.kosong}, Telat:${a.telat}]`).join(' • ')}</div>`);
       }
       if (!items.length) {
-        items.push(`<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-600">Memori adaptif aktif. Setiap ACC/edit status dan upload data akan memperbarui pola secara otomatis.</div>`);
+        items.push(`<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-600">CAPT AI membaca 21 Jadwal & Shift otomatis dengan 0 Toleransi Keterlambatan. Istilah 'Kosong' digunakan untuk absen pulang yang tidak terisi.</div>`);
       }
       listEl.innerHTML = items.join('');
     }
 
     function loadSampleData() {
       const today = new Date().toISOString().slice(0, 10);
-      state.rows = MASTER_KARYAWAN.slice(0, 20).map((nama, i) => ({
-        id: i + 1,
-        nama,
-        tanggal: today,
-        tim: i % 3 === 0 ? 'TIM JALUR' : i % 3 === 1 ? 'TIM TAMAN' : 'PIKET',
-        masuk: i % 5 === 0 ? '07:20' : '06:55',
-        pulang: i % 7 === 0 ? '' : '15:02',
-        status: i % 9 === 0 ? 'ALPHA' : i % 5 === 0 ? 'TELAT' : 'HADIR',
-        catatan: ''
-      }));
+      const teamKeys = Object.keys(SHIFT_RULES);
+      
+      state.rows = MASTER_KARYAWAN.slice(0, 30).map((nama, i) => {
+        const tim = teamKeys[i % teamKeys.length];
+        const rule = SHIFT_RULES[tim];
+        
+        // Buat data masuk bervariasi
+        let masuk = rule.start;
+        if (i % 5 === 0) {
+          const mMin = parseMinutes(rule.start) + 5; // 5 menit langsung telat (0 toleransi)
+          masuk = formatMinutes(mMin);
+        }
+        let pulang = rule.end;
+        if (i % 7 === 0) pulang = ''; // kosong
+
+        const row = {
+          id: i + 1,
+          nama,
+          tanggal: today,
+          tim,
+          masuk,
+          pulang,
+          status: 'HADIR',
+          catatan: ''
+        };
+        const ev = evaluateAttendance(row);
+        row.status = ev.status;
+        return row;
+      });
+
       trainFromHistory(false);
       saveState();
       populateFilters();
       renderAll();
-      showToast('Data contoh PPSU Klender dimuat!', '🧪');
+      showToast('Data contoh 21 Shift PPSU Klender (0 Toleransi) dimuat!', '🧪');
     }
 
     function handleFileUpload(e) {
@@ -599,24 +748,29 @@
             }
             return String(val || '').trim().slice(0, 10);
           };
+
           const mapped = json.map((r, idx) => {
             const nama = String(pick(r, ['Nama', 'nama', 'nama_karyawan', 'NAMA', 'Name'])).trim().toUpperCase();
             const masuk = String(pick(r, ['Masuk', 'scan_masuk', 'Scan Masuk', 'Jam Masuk', 'In'])).trim();
             const pulang = String(pick(r, ['Pulang', 'scan_pulang', 'Scan Pulang', 'Jam Pulang', 'Out'])).trim();
+            const tim = String(pick(r, ['Tim', 'tim_shift', 'Shift', 'Departemen', 'Dept']) || 'PPSU GROUP').trim();
+            const tanggal = normalizeDate(pick(r, ['Tanggal', 'tanggal', 'Date', 'Tgl']));
             const rawStatus = String(pick(r, ['Status', 'status', 'Keterangan', 'Pengecualian'])).trim().toUpperCase();
-            const masukMin = parseMinutes(masuk);
-            const inferredLate = masukMin !== null && masukMin > state.aiMemory.lateThresholdMin ? 'TELAT' : 'HADIR';
-            const status = rawStatus || (!masuk && !pulang ? 'ALPHA' : inferredLate);
-            return {
+
+            const row = {
               id: idx + 1,
               nama,
-              tanggal: normalizeDate(pick(r, ['Tanggal', 'tanggal', 'Date', 'Tgl'])),
-              tim: String(pick(r, ['Tim', 'tim_shift', 'Shift', 'Departemen', 'Dept']) || 'UMUM').trim(),
+              tanggal,
+              tim,
               masuk,
               pulang,
-              status,
+              status: rawStatus || 'HADIR',
               catatan: ''
             };
+
+            const ev = evaluateAttendance(row);
+            row.status = rawStatus || ev.status;
+            return row;
           }).filter(r => r.nama && ALLOWED_SET.has(r.nama));
 
           if (!mapped.length) {
@@ -629,7 +783,7 @@
           populateFilters();
           renderAll();
           switchTab('beranda');
-          showToast(`Import ${mapped.length} baris berhasil!`, '🎉');
+          showToast(`Import ${mapped.length} data absensi berhasil!`, '🎉');
         } catch (err) {
           showToast('Gagal membaca file.', '❌', true);
         } finally {
@@ -641,7 +795,10 @@
 
     function populateFilters() {
       const sel = document.getElementById('shiftFilter');
-      const teams = [...new Set(state.rows.map(r => r.tim || 'UMUM'))].sort();
+      const teams = [...new Set(state.rows.map(r => {
+        const rule = getShiftRule(r.tim, r.tanggal);
+        return rule.key;
+      }))].sort();
       sel.innerHTML = '<option value="ALL">Semua Tim / Shift</option>' + teams.map(t => `<option value="${t}">${t}</option>`).join('');
       const dates = [...new Set(state.rows.map(r => r.tanggal).filter(Boolean))].sort();
       if (dates.length && !document.getElementById('dateFilter').value) {
@@ -654,8 +811,9 @@
       const tim = document.getElementById('shiftFilter').value;
       const tgl = document.getElementById('dateFilter').value;
       return state.rows.filter(r => {
-        const okQ = !q || r.nama.toLowerCase().includes(q) || r.tim.toLowerCase().includes(q);
-        const okT = tim === 'ALL' || r.tim === tim;
+        const rule = getShiftRule(r.tim, r.tanggal);
+        const okQ = !q || r.nama.toLowerCase().includes(q) || rule.key.toLowerCase().includes(q);
+        const okT = tim === 'ALL' || rule.key === tim;
         const okD = !tgl || r.tanggal === tgl;
         return okQ && okT && okD;
       });
@@ -711,45 +869,63 @@
       document.getElementById('kpiAlpha').textContent = alpha;
 
       const teamMap = {};
-      rows.forEach(r => { teamMap[r.tim] = (teamMap[r.tim] || 0) + 1; });
+      rows.forEach(r => {
+        const rule = getShiftRule(r.tim, r.tanggal);
+        teamMap[rule.key] = (teamMap[rule.key] || 0) + 1;
+      });
       const teams = Object.entries(teamMap);
-      document.getElementById('teamCountLabel').textContent = `${teams.length} Tim`;
+      document.getElementById('teamCountLabel').textContent = `${teams.length} Shift Aktif`;
       document.getElementById('teamBars').innerHTML = teams.length
-        ? teams.map(([t, c]) => `<div class="flex items-center justify-between text-xs font-bold bg-slate-50 px-3 py-2 rounded-xl border border-slate-200"><span>${t}</span><span>${c} data</span></div>`).join('')
+        ? teams.map(([t, c]) => `<div class="flex items-center justify-between text-xs font-bold bg-slate-50 px-3 py-2 rounded-xl border border-slate-200"><span>${t}</span><span class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded">${c} Orang</span></div>`).join('')
         : '<p class="text-xs text-slate-400">Belum ada data pada filter ini.</p>';
 
       document.getElementById('koordinatorGrid').innerHTML = MASTER_KOORDINATOR.map(n => `<div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-extrabold text-indigo-950">${n}</div>`).join('');
       document.getElementById('karyawanGrid').innerHTML = MASTER_KARYAWAN.map((n, i) => `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800"><span class="text-slate-400 mr-1.5">${i + 1}.</span>${n}</div>`).join('');
 
       document.getElementById('absensiCount').textContent = `${rows.length} baris`;
-      document.getElementById('absensiTableBody').innerHTML = rows.slice(0, 100).map(r => `
-        <tr>
-          <td class="px-4 py-2.5 font-bold">${r.nama}</td>
-          <td class="px-3 py-2.5 text-xs">${r.tanggal}</td>
-          <td class="px-3 py-2.5 text-xs">${r.tim}</td>
-          <td class="px-3 py-2.5 text-xs">${r.masuk || '-'}</td>
-          <td class="px-3 py-2.5 text-xs">${r.pulang || '-'}</td>
-          <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100">${r.status}</span></td>
-          <td class="px-4 py-2.5 text-right"><button type="button" onclick="openEditModal(${r.id})" class="text-xs font-bold text-blue-600 hover:underline">Edit</button></td>
-        </tr>
-      `).join('');
+      document.getElementById('absensiTableBody').innerHTML = rows.slice(0, 100).map(r => {
+        const ev = evaluateAttendance(r);
+        return `
+          <tr>
+            <td class="px-4 py-2.5 font-bold text-slate-800">${r.nama}</td>
+            <td class="px-3 py-2.5 text-xs text-slate-500">${r.tanggal}</td>
+            <td class="px-3 py-2.5 text-xs font-semibold">
+              <span class="text-blue-700 block">${ev.rule.label}</span>
+              <span class="text-[10px] text-slate-400">Jam: ${ev.rule.start} - ${ev.rule.end}</span>
+            </td>
+            <td class="px-3 py-2.5 text-xs font-medium">${r.masuk || '-'}</td>
+            <td class="px-3 py-2.5 text-xs font-medium">${r.pulang || '-'}</td>
+            <td class="px-3 py-2.5">
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold ${
+                r.status === 'HADIR' ? 'bg-emerald-100 text-emerald-800' :
+                r.status === 'TELAT' ? 'bg-amber-100 text-amber-800' :
+                r.status === 'ALPHA' ? 'bg-rose-100 text-rose-800' : 'bg-blue-100 text-blue-800'
+              }">${r.status} ${ev.isKosong && r.status !== 'ALPHA' ? '⚠️ Kosong' : ''}</span>
+            </td>
+            <td class="px-4 py-2.5 text-right">
+              <button type="button" onclick="openEditModal(${r.id})" class="text-xs font-bold text-blue-600 hover:underline">Edit</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
 
       const recMap = {};
       rows.forEach(r => {
-        if (!recMap[r.nama]) recMap[r.nama] = { nama: r.nama, hadir: 0, telat: 0, bolong: 0, alpha: 0, izin: 0 };
+        if (!recMap[r.nama]) recMap[r.nama] = { nama: r.nama, hadir: 0, telat: 0, kosong: 0, alpha: 0, izin: 0 };
         const m = recMap[r.nama];
+        const ev = evaluateAttendance(r);
         if (r.status === 'HADIR') m.hadir++;
         else if (r.status === 'TELAT') { m.hadir++; m.telat++; }
         else if (r.status === 'ALPHA') m.alpha++;
         else if (['SAKIT', 'IZIN', 'CUTI'].includes(r.status)) m.izin++;
-        if (!r.pulang && r.status !== 'ALPHA') m.bolong++;
+        if (ev.isKosong && r.status !== 'ALPHA') m.kosong++;
       });
       document.getElementById('rekapTableBody').innerHTML = Object.values(recMap).map(m => `
         <tr>
           <td class="px-4 py-2.5 font-bold">${m.nama}</td>
           <td class="px-3 py-2.5 text-center font-bold text-emerald-700">${m.hadir}</td>
           <td class="px-3 py-2.5 text-center font-bold text-amber-600">${m.telat}</td>
-          <td class="px-3 py-2.5 text-center font-bold text-orange-600">${m.bolong}</td>
+          <td class="px-3 py-2.5 text-center font-bold text-orange-600">${m.kosong}</td>
           <td class="px-3 py-2.5 text-center font-bold text-rose-600">${m.alpha}</td>
           <td class="px-3 py-2.5 text-center font-bold text-blue-700">${m.izin}</td>
         </tr>
@@ -790,21 +966,23 @@
       const grouped = {};
 
       state.rows.forEach(r => {
-        const okQ = !queryFilter || r.nama.toLowerCase().includes(queryFilter) || (r.tim || '').toLowerCase().includes(queryFilter);
-        const okT = timFilter === 'ALL' || r.tim === timFilter;
+        const rule = getShiftRule(r.tim, r.tanggal);
+        const okQ = !queryFilter || r.nama.toLowerCase().includes(queryFilter) || rule.key.toLowerCase().includes(queryFilter);
+        const okT = timFilter === 'ALL' || rule.key === timFilter;
         if (!okQ || !okT) return;
 
         const key = r.tanggal || 'Tanpa Tanggal';
         if (!grouped[key]) {
-          grouped[key] = { tanggal: key, total: 0, hadir: 0, telat: 0, bolong: 0, alpha: 0, izin: 0 };
+          grouped[key] = { tanggal: key, total: 0, hadir: 0, telat: 0, kosong: 0, alpha: 0, izin: 0 };
         }
         const g = grouped[key];
         g.total++;
+        const ev = evaluateAttendance(r);
         if (r.status === 'HADIR') g.hadir++;
         else if (r.status === 'TELAT') { g.hadir++; g.telat++; }
         else if (r.status === 'ALPHA') g.alpha++;
         else if (['SAKIT', 'IZIN', 'CUTI'].includes(r.status)) g.izin++;
-        if (!r.pulang && r.status !== 'ALPHA') g.bolong++;
+        if (ev.isKosong && r.status !== 'ALPHA') g.kosong++;
       });
 
       return Object.values(grouped).sort((a, b) => b.tanggal.localeCompare(a.tanggal));
@@ -830,7 +1008,7 @@
       }
 
       listEl.innerHTML = summaries.map(s => {
-        const text = `*LAPORAN ABSENSI PPSU KLENDER*\nTanggal: ${s.tanggal}\nTotal PPSU: ${MASTER_KARYAWAN.length} (+5 Koordinator)\n- Tercatat: ${s.total}\n- Hadir: ${s.hadir}\n- Terlambat: ${s.telat}\n- Bolong: ${s.bolong}\n- Alpha: ${s.alpha}\n- Izin/Sakit/Cuti: ${s.izin}\nAdmin: Yoga Aditama`;
+        const text = `*LAPORAN ABSENSI PPSU KLENDER*\nTanggal: ${s.tanggal}\nTotal PPSU: ${MASTER_KARYAWAN.length} (+5 Koordinator)\n- Tercatat: ${s.total}\n- Hadir: ${s.hadir}\n- Terlambat: ${s.telat}\n- Kosong (Lupa Pulang): ${s.kosong}\n- Alpha: ${s.alpha}\n- Izin/Sakit/Cuti: ${s.izin}\nAdmin: Yoga Aditama`;
         const encoded = encodeURIComponent(text);
         return `
           <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
@@ -844,7 +1022,7 @@
             <div class="grid grid-cols-5 gap-1.5 text-center text-[11px]">
               <div class="bg-emerald-50 border border-emerald-200 rounded-lg py-1 font-bold text-emerald-800">Hadir: ${s.hadir}</div>
               <div class="bg-amber-50 border border-amber-200 rounded-lg py-1 font-bold text-amber-800">Telat: ${s.telat}</div>
-              <div class="bg-orange-50 border border-orange-200 rounded-lg py-1 font-bold text-orange-800">Bolong: ${s.bolong}</div>
+              <div class="bg-orange-50 border border-orange-200 rounded-lg py-1 font-bold text-orange-800">Kosong: ${s.kosong}</div>
               <div class="bg-rose-50 border border-rose-200 rounded-lg py-1 font-bold text-rose-800">Alpha: ${s.alpha}</div>
               <div class="bg-blue-50 border border-blue-200 rounded-lg py-1 font-bold text-blue-800">Izin: ${s.izin}</div>
             </div>
@@ -931,23 +1109,24 @@
       }
 
       const rowsForDay = state.rows.filter(r => (r.tanggal || 'Tanpa Tanggal') === target.tanggal);
-      const alphaNames = rowsForDay.filter(r => r.status === 'ALPHA').map(r => r.nama).slice(0, 8);
-      const telatNames = rowsForDay.filter(r => r.status === 'TELAT').map(r => r.nama).slice(0, 8);
+      const alphaNames = rowsForDay.filter(r => r.status === 'ALPHA').map(r => r.nama).slice(0, 10);
+      const telatNames = rowsForDay.filter(r => r.status === 'TELAT').map(r => r.nama).slice(0, 10);
 
       box.value =
-        `*LAPORAN OTOMATIS ABSENSI PPSU KLENDER*\n` +
-        `Tanggal: ${target.tanggal}\n` +
-        `Total PPSU: ${MASTER_KARYAWAN.length} (+5 Koordinator)\n` +
-        `- Hadir: ${target.hadir}\n` +
-        `- Terlambat: ${target.telat}\n` +
-        `- Bolong: ${target.bolong}\n` +
-        `- Alpha: ${target.alpha}\n` +
-        `- Izin/Sakit/Cuti: ${target.izin}` +
-        (telatNames.length ? `\nTelat: ${telatNames.join(', ')}` : '') +
-        (alphaNames.length ? `\nAlpha: ${alphaNames.join(', ')}` : '') +
-        `\nAdmin: Yoga Aditama`;
+        `*LAPORAN HARIAN ABSENSI PPSU KLENDER*\n` +
+        `Hari/Tanggal: ${target.tanggal}\n` +
+        `Total PPSU: ${MASTER_KARYAWAN.length} (+5 Koordinator)\n\n` +
+        `⚡ *RANGKUMAN ABSENSI (21 SHIFT - 0 TOLERANSI)*:\n` +
+        `- Hadir: ${target.hadir} Orang\n` +
+        `- Terlambat: ${target.telat} Orang\n` +
+        `- Kosong (Lupa Pulang): ${target.kosong} Orang\n` +
+        `- Alpha: ${target.alpha} Orang\n` +
+        `- Sakit/Izin/Cuti: ${target.izin} Orang\n\n` +
+        (telatNames.length ? `⚠️ *Terlambat*:\n${telatNames.map((n, i) => `${i+1}. ${n}`).join('\n')}\n\n` : '') +
+        (alphaNames.length ? `❌ *Alpha (Tanpa Keterangan)*:\n${alphaNames.map((n, i) => `${i+1}. ${n}`).join('\n')}\n\n` : '') +
+        `Petugas Admin: Yoga Aditama\nAsisten: Muhamad Reza Syarif`;
 
-      if (notify) showToast(`Rangkuman otomatis ${target.tanggal} diperbarui!`, '✨');
+      if (notify) showToast(`Rangkuman harian ${target.tanggal} dibuat otomatis!`, '✨');
     }
 
     function copyWAreport() {
@@ -958,7 +1137,18 @@
     }
 
     function exportRekapExcel() {
-      const rows = getFilteredRows().map(r => ({ Nama: r.nama, Tanggal: r.tanggal, Tim: r.tim, Masuk: r.masuk, Pulang: r.pulang, Status: r.status }));
+      const rows = getFilteredRows().map(r => {
+        const ev = evaluateAttendance(r);
+        return {
+          Nama: r.nama,
+          Tanggal: r.tanggal,
+          'Tim / Shift': ev.rule.label,
+          Masuk: r.masuk,
+          Pulang: r.pulang,
+          Status: r.status,
+          Catatan: r.catatan || (ev.isKosong ? 'Kosong (Lupa Absen Pulang)' : '')
+        };
+      });
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Absensi');
@@ -1050,13 +1240,13 @@
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js')
           .then(registration => {
-            console.log('PWA Service Worker terdaftar dengan sukses:', registration.scope);
+            console.log('PWA Service Worker terdaftar:', registration.scope);
             registration.addEventListener('updatefound', () => {
               const installingWorker = registration.installing;
               if (installingWorker) {
                 installingWorker.addEventListener('statechange', () => {
                   if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                    showToast('Ada update aplikasi baru! Muat ulang halaman.', '✨');
+                    showToast('Update jam & shift baru aktif! Segera muat ulang.', '✨');
                   }
                 });
               }
