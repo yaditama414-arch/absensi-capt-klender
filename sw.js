@@ -1,4 +1,4 @@
-const CACHE_NAME = 'absensi-capt-klender-v7';
+const CACHE_NAME = 'absensi-capt-klender-v8';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,12 @@ const STATIC_ASSETS = [
   './icon-192.png',
   './icon-512.png'
 ];
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
