@@ -381,52 +381,61 @@
     const AI_MEMORY_KEY = 'absensi_cap_ai_memory_v1';
     const DRIVE_KEY = 'absensi_cap_drive_url_v1';
 
-    // 21 JADWAL SHIFT & JAM KERJA PPSU KLENDER - 0 MENIT TOLERANSI KETERLAMBATAN
+    // DAFTAR 9 TIM UTAMA SESUAI PERMINTAAN (DENGAN DETAIL SHIFT & PIKET)
     const SHIFT_RULES = {
-      // 1-2. TIM TAMAN
-      'TIM TAMAN': { start: '07:00', end: '15:00', grace: 0, label: 'Taman (07-15)' },
-      'TIM TAMAN WEEKEND': { start: '07:00', end: '12:00', grace: 0, label: 'Taman WE (07-12)' },
+      // 1. TIM TAMAN
+      'TIM TAMAN': { start: '07:00', end: '15:00', grace: 0, label: 'Taman (07-15)', category: 'TIM TAMAN' },
+      'TIM TAMAN WEEKEND': { start: '07:00', end: '12:00', grace: 0, label: 'Taman WE (07-12)', category: 'TIM TAMAN' },
       
-      // 3-4. PPSU GROUP
-      'PPSU GROUP': { start: '07:00', end: '15:00', grace: 0, label: 'Group (07-15)' },
-      'PPSU GROUP WEEKEND': { start: '07:00', end: '12:00', grace: 0, label: 'Group WE (07-12)' },
+      // 2. PPSU GROUP (Termasuk Piket Pagi & Malam)
+      'PPSU GROUP': { start: '07:00', end: '15:00', grace: 0, label: 'Group (07-15)', category: 'PPSU GROUP' },
+      'PPSU GROUP WEEKEND': { start: '07:00', end: '12:00', grace: 0, label: 'Group WE (07-12)', category: 'PPSU GROUP' },
+      'PIKET PAGI': { start: '07:00', end: '15:00', grace: 0, label: 'Piket Pagi (07-15)', category: 'PPSU GROUP' },
+      'PIKET MALAM': { start: '15:00', end: '07:00', grace: 0, label: 'Piket Malam (15-07)', category: 'PPSU GROUP' },
       
-      // 5-6. PIKET MALAM & PAGI
-      'PIKET MALAM': { start: '15:00', end: '07:00', grace: 0, label: 'Piket Malam (15-07)' },
-      'PIKET PAGI': { start: '07:00', end: '15:00', grace: 0, label: 'Piket Pagi (07-15)' },
+      // 3. TIM JALUR (Termasuk Piket Jalur Sore & Malam)
+      'TIM JALUR': { start: '05:30', end: '13:30', grace: 0, label: 'Jalur (05:30-13:30)', category: 'TIM JALUR' },
+      'TIM JALUR WEEKEND': { start: '06:00', end: '12:00', grace: 0, label: 'Jalur WE (06-12)', category: 'TIM JALUR' },
+      'PIKET JALUR SORE': { start: '15:00', end: '23:00', grace: 0, label: 'Pkt Jalur Sore (15-23)', category: 'TIM JALUR' },
+      'PIKET JALUR MALAM': { start: '23:00', end: '07:00', grace: 0, label: 'Pkt Jalur Malam (23-07)', category: 'TIM JALUR' },
       
-      // 7-8. TIM JALUR
-      'TIM JALUR': { start: '05:30', end: '13:30', grace: 0, label: 'Jalur (05:30-13:30)' },
-      'TIM JALUR WEEKEND': { start: '06:00', end: '12:00', grace: 0, label: 'Jalur WE (06-12)' },
+      // 4. TIM PTU
+      'TIM PTU': { start: '07:00', end: '15:00', grace: 0, label: 'PTU (07-15)', category: 'TIM PTU' },
+      'TIM PTU WEEKEND': { start: '07:00', end: '12:00', grace: 0, label: 'PTU WE (07-12)', category: 'TIM PTU' },
       
-      // 9-10. PIKET JALUR SORE & MALAM
-      'PIKET JALUR SORE': { start: '15:00', end: '23:00', grace: 0, label: 'Pkt Jalur Sore (15-23)' },
-      'PIKET JALUR MALAM': { start: '23:00', end: '07:00', grace: 0, label: 'Pkt Jalur Malam (23-07)' },
+      // 5. TIM HILUX
+      'TIM HILUX': { start: '07:00', end: '15:00', grace: 0, label: 'Hilux (07-15)', category: 'TIM HILUX' },
+      'TIM HILUX WEEKEND': { start: '07:00', end: '12:00', grace: 0, label: 'Hilux WE (07-12)', category: 'TIM HILUX' },
       
-      // 11-12. TIM PTU
-      'TIM PTU': { start: '07:00', end: '15:00', grace: 0, label: 'PTU (07-15)' },
-      'TIM PTU WEEKEND': { start: '07:00', end: '12:00', grace: 0, label: 'PTU WE (07-12)' },
+      // 6. TIM GERMOR
+      'TIM GERMOR': { start: '07:00', end: '15:00', grace: 0, label: 'Germor (07-15)', category: 'TIM GERMOR' },
+      'TIM GERMOR WEEKEND': { start: '07:00', end: '12:00', grace: 0, label: 'Germor WE (07-12)', category: 'TIM GERMOR' },
       
-      // 13-14. TIM HILUX
-      'TIM HILUX': { start: '07:00', end: '15:00', grace: 0, label: 'Hilux (07-15)' },
-      'TIM HILUX WEEKEND': { start: '07:00', end: '12:00', grace: 0, label: 'Hilux WE (07-12)' },
+      // 7. TIM KANTOR
+      'TIM KANTOR': { start: '07:30', end: '16:00', grace: 0, label: 'Kantor (07:30-16)', category: 'TIM KANTOR' },
+      'TIM KANTOR WEEKEND': { start: '07:30', end: '12:00', grace: 0, label: 'Kantor WE (07:30-12)', category: 'TIM KANTOR' },
       
-      // 15-16. TIM GERMOR
-      'TIM GERMOR': { start: '07:00', end: '15:00', grace: 0, label: 'Germor (07-15)' },
-      'TIM GERMOR WEEKEND': { start: '07:00', end: '12:00', grace: 0, label: 'Germor WE (07-12)' },
+      // 8. TIM QLUE
+      'TIM QLUE': { start: '07:00', end: '15:00', grace: 0, label: 'Qlue (07-15)', category: 'TIM QLUE' },
+      'TIM QLUE WEEKEND': { start: '07:00', end: '12:00', grace: 0, label: 'Qlue WE (07-12)', category: 'TIM QLUE' },
       
-      // 17-18. TIM KANTOR
-      'TIM KANTOR': { start: '07:30', end: '16:00', grace: 0, label: 'Kantor (07:30-16)' },
-      'TIM KANTOR WEEKEND': { start: '07:30', end: '12:00', grace: 0, label: 'Kantor WE (07:30-12)' },
-      
-      // 19-20. TIM QLUE
-      'TIM QLUE': { start: '07:00', end: '15:00', grace: 0, label: 'Qlue (07-15)' },
-      'TIM QLUE WEEKEND': { start: '07:00', end: '12:00', grace: 0, label: 'Qlue WE (07-12)' },
-      
-      // 21. TIM SABER
-      'TIM SABER': { start: '07:00', end: '15:00', grace: 0, label: 'Saber (07-15)' },
-      'TIM SABER WEEKEND': { start: '07:00', end: '12:00', grace: 0, label: 'Saber WE (07-12)' }
+      // 9. TIM SABER
+      'TIM SABER': { start: '07:00', end: '15:00', grace: 0, label: 'Saber (07-15)', category: 'TIM SABER' },
+      'TIM SABER WEEKEND': { start: '07:00', end: '12:00', grace: 0, label: 'Saber WE (07-12)', category: 'TIM SABER' }
     };
+
+    // 9 Kategori Tim Resmi
+    const OFFICIAL_TEAMS = [
+      'TIM TAMAN',
+      'PPSU GROUP',
+      'TIM JALUR',
+      'TIM PTU',
+      'TIM HILUX',
+      'TIM GERMOR',
+      'TIM KANTOR',
+      'TIM QLUE',
+      'TIM SABER'
+    ];
 
     const MASTER_KOORDINATOR = [
       'AHMAD RIZKI',
@@ -443,7 +452,7 @@
       'DWI SULISTYO','EDO PUJI PANGESTU','ELRICA INDRIARIESYA','ERNI SETYOWATI','FATMAWATI','FIRMANSYAH','GESANG KRIYONO','GIVALDI MUHAMMAD RAVENZA','HARIS HIDAYAT','HARTATIK',
       'ILHAM ALI','INDAH PERMATA SARI','IPAH YULIYANTI','IQRO M. NABIL  AL HARIR','IRVAN','IRWANSYAH','IWAN','IWAN KURNIAWAN','KARLINA','LATIF FEBRI',
       'LUSI SUSANA','MARZUKI','MOCHAMAD IMAM BAHTERA','MOH ZAINI','MOHAMAD SARIFUDIN','MUCHAMMAD HARIES','MUHAMAD FADILAH','MUHAMAD FADLY','MUHAMAD SLAMET','MUHAMBAR S.',
-      'MUHAMBAR S.','MUHAMMAD REZA SYARIF','MUHAMMAD YUDHA PUTRA','MUHIYA','MUKSIN ALATAS','NANANG SAPUTRA','NUR PRIYANTO','OKI ZT','PANJI','RASIWAN','RIO PURWANTO',
+      'MUHAMMAD REZA SYARIF','MUHAMMAD YUDHA PUTRA','MUHIYA','MUKSIN ALATAS','NANANG SAPUTRA','NUR PRIYANTO','OKI ZT','PANJI','RASIWAN','RIO PURWANTO',
       'RISKY SANDY SAPUTRA','RIVALDI PRATAMA PUTRA','RIZKI ANDIKA SAPUTRA','ROCHMAN','ROHIMI','RULLY ADITYA','SARIP HIDAYAT TULLOH','SARMILIH','SETYANINGSIH','SITI EFIANA JAYANTI',
       'SITI MUTIAH','SUCI SUGIANTI','SUKRON RM','SUMARDI','SUMAUDI','SUNGEDI','SUPARDI','SUPRIYANTO','SURI DEWI UTAMI','SUTRISNO',
       'SUYATNO','SYAHRUL FARDIAN','TANES BRAJA M','TEGUH RIYADI','TISNA','TUTI KOMARIYAH','WARSA','WURNITO WASARI','YADI','YAKUB',
@@ -515,7 +524,7 @@
       return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
     }
 
-    // AI Deteksi Shift & Aturan jam kerja
+    // AI Deteksi Shift & Aturan jam kerja untuk 9 TIM
     function getShiftRule(timStr, tanggalStr) {
       let t = String(timStr || 'PPSU GROUP').trim().toUpperCase();
       
@@ -529,14 +538,13 @@
         }
       }
 
-      // Cari di aturan jadwal shift
       let matchKey = t;
       if (isWeekend && !t.includes('WEEKEND') && !t.includes('PIKET')) {
         const weKey = `${t} WEEKEND`;
         if (SHIFT_RULES[weKey]) matchKey = weKey;
       }
 
-      // Fallback jika tidak pas nama timnya
+      // Fallback pemetaan nama tim agar masuk ke salah satu dari 9 TIM
       if (!SHIFT_RULES[matchKey]) {
         if (t.includes('TAMAN')) matchKey = isWeekend ? 'TIM TAMAN WEEKEND' : 'TIM TAMAN';
         else if (t.includes('JALUR') && t.includes('SORE')) matchKey = 'PIKET JALUR SORE';
@@ -579,7 +587,6 @@
       if (masukMin !== null) {
         let diff = masukMin - startMin;
         if (rule.start === '23:00' && masukMin < 6 * 60) {
-          // Piket Malam lintas hari
           diff = masukMin + (24 * 60 - startMin);
         }
         if (diff > 0) { // Lewat 1 menit langsung TELAT
@@ -619,13 +626,13 @@
       const teamCounts = {};
       state.rows.forEach(r => {
         const rule = getShiftRule(r.tim, r.tanggal);
-        teamCounts[rule.key] = (teamCounts[rule.key] || 0) + 1;
+        teamCounts[rule.category] = (teamCounts[rule.category] || 0) + 1;
       });
       state.aiMemory.teamBaselines = teamCounts;
       state.aiMemory.trainedCount = (state.aiMemory.trainedCount || 0) + 1;
       saveState();
       renderAiInsights();
-      if (notify) showToast(`AI berhasil dilatih! ${evaluatedCount} data diselaraskan ke 21 shift (Toleransi 0 Menit).`, '🧠');
+      if (notify) showToast(`AI berhasil dilatih! ${evaluatedCount} data diselaraskan ke 9 tim (0 Menit Toleransi).`, '🧠');
     }
 
     function resetAiMemory() {
@@ -668,7 +675,7 @@
       if (!statsEl || !listEl) return;
 
       const corrCount = Object.values(state.aiMemory.corrections || {}).reduce((a, b) => a + b, 0);
-      statsEl.textContent = `${corrCount} koreksi manual • ${state.aiMemory.trainedCount || 0} sesi latihan • 21 Jadwal Shift Aktif (0 Menit Toleransi)`;
+      statsEl.textContent = `${corrCount} koreksi manual • ${state.aiMemory.trainedCount || 0} sesi latihan • 9 Tim Utama Aktif (Piket Terpadu)`;
 
       const { anomalies, topCorrections } = computeAiInsights();
       const items = [];
@@ -680,33 +687,47 @@
         items.push(`<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950"><b>Anomali Berulang (PPSU Sering Telat/Alpha):</b> ${anomalies.map(a => `${a.nama} [Alpha:${a.alpha}, Kosong:${a.kosong}, Telat:${a.telat}]`).join(' • ')}</div>`);
       }
       if (!items.length) {
-        items.push(`<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-600">CAPT AI membaca 21 Jadwal & Shift otomatis dengan 0 Toleransi Keterlambatan. Istilah 'Kosong' digunakan untuk absen pulang yang tidak terisi.</div>`);
+        items.push(`<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-600">CAPT AI membaca 9 Tim Utama otomatis dengan 0 Toleransi Keterlambatan. Piket dikelompokkan ke PPSU Group & Tim Jalur.</div>`);
       }
       listEl.innerHTML = items.join('');
     }
 
     function loadSampleData() {
       const today = new Date().toISOString().slice(0, 10);
-      const teamKeys = Object.keys(SHIFT_RULES);
       
-      state.rows = MASTER_KARYAWAN.slice(0, 30).map((nama, i) => {
-        const tim = teamKeys[i % teamKeys.length];
-        const rule = SHIFT_RULES[tim];
+      // Pembagian sampel data agar merata ke 9 Tim
+      state.rows = MASTER_KARYAWAN.map((nama, i) => {
+        let timIndex = i % OFFICIAL_TEAMS.length;
+        let baseTim = OFFICIAL_TEAMS[timIndex];
         
-        // Buat data masuk bervariasi
+        // Atur agar piket jatuh ke PPSU Group atau Tim Jalur
+        let finalTim = baseTim;
+        if (baseTim === 'PPSU GROUP' && i % 3 === 1) finalTim = 'PIKET PAGI';
+        if (baseTim === 'PPSU GROUP' && i % 3 === 2) finalTim = 'PIKET MALAM';
+        if (baseTim === 'TIM JALUR' && i % 3 === 1) finalTim = 'PIKET JALUR SORE';
+        if (baseTim === 'TIM JALUR' && i % 3 === 2) finalTim = 'PIKET JALUR MALAM';
+
+        const rule = getShiftRule(finalTim, today);
         let masuk = rule.start;
-        if (i % 5 === 0) {
-          const mMin = parseMinutes(rule.start) + 5; // 5 menit langsung telat (0 toleransi)
+        let pulang = rule.end;
+
+        // Berikan variasi sampel: hadir, telat, kosong
+        if (i === 4 || i === 12 || i === 22) {
+          const mMin = parseMinutes(rule.start) + 12; // telat
           masuk = formatMinutes(mMin);
         }
-        let pulang = rule.end;
-        if (i % 7 === 0) pulang = ''; // kosong
+        if (i === 6 || i === 15 || i === 25) {
+          pulang = ''; // kosong (lupa absen)
+        }
+        if (i === 9 || i === 19 || i === 29) {
+          masuk = ''; pulang = ''; // alpha
+        }
 
         const row = {
           id: i + 1,
           nama,
           tanggal: today,
-          tim,
+          tim: finalTim,
           masuk,
           pulang,
           status: 'HADIR',
@@ -721,7 +742,7 @@
       saveState();
       populateFilters();
       renderAll();
-      showToast('Data contoh 21 Shift PPSU Klender (0 Toleransi) dimuat!', '🧪');
+      showToast('Data contoh 9 Tim PPSU Klender (0 Toleransi) dimuat!', '🧪');
     }
 
     function handleFileUpload(e) {
@@ -795,11 +816,7 @@
 
     function populateFilters() {
       const sel = document.getElementById('shiftFilter');
-      const teams = [...new Set(state.rows.map(r => {
-        const rule = getShiftRule(r.tim, r.tanggal);
-        return rule.key;
-      }))].sort();
-      sel.innerHTML = '<option value="ALL">Semua Tim / Shift</option>' + teams.map(t => `<option value="${t}">${t}</option>`).join('');
+      sel.innerHTML = '<option value="ALL">Semua Tim / Shift</option>' + OFFICIAL_TEAMS.map(t => `<option value="${t}">${t}</option>`).join('');
       const dates = [...new Set(state.rows.map(r => r.tanggal).filter(Boolean))].sort();
       if (dates.length && !document.getElementById('dateFilter').value) {
         document.getElementById('dateFilter').value = dates[dates.length - 1];
@@ -812,8 +829,8 @@
       const tgl = document.getElementById('dateFilter').value;
       return state.rows.filter(r => {
         const rule = getShiftRule(r.tim, r.tanggal);
-        const okQ = !q || r.nama.toLowerCase().includes(q) || rule.key.toLowerCase().includes(q);
-        const okT = tim === 'ALL' || rule.key === tim;
+        const okQ = !q || r.nama.toLowerCase().includes(q) || rule.category.toLowerCase().includes(q);
+        const okT = tim === 'ALL' || rule.category === tim;
         const okD = !tgl || r.tanggal === tgl;
         return okQ && okT && okD;
       });
@@ -868,16 +885,29 @@
       document.getElementById('kpiTelat').textContent = telat;
       document.getElementById('kpiAlpha').textContent = alpha;
 
+      // Hitung Data per 9 TIM
       const teamMap = {};
+      OFFICIAL_TEAMS.forEach(t => teamMap[t] = 0);
       rows.forEach(r => {
         const rule = getShiftRule(r.tim, r.tanggal);
-        teamMap[rule.key] = (teamMap[rule.key] || 0) + 1;
+        if (teamMap[rule.category] !== undefined) {
+          teamMap[rule.category]++;
+        }
       });
-      const teams = Object.entries(teamMap);
-      document.getElementById('teamCountLabel').textContent = `${teams.length} Shift Aktif`;
-      document.getElementById('teamBars').innerHTML = teams.length
-        ? teams.map(([t, c]) => `<div class="flex items-center justify-between text-xs font-bold bg-slate-50 px-3 py-2 rounded-xl border border-slate-200"><span>${t}</span><span class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded">${c} Orang</span></div>`).join('')
-        : '<p class="text-xs text-slate-400">Belum ada data pada filter ini.</p>';
+
+      document.getElementById('teamCountLabel').textContent = `${OFFICIAL_TEAMS.length} Tim`;
+      document.getElementById('teamBars').innerHTML = OFFICIAL_TEAMS.map(t => {
+        const count = teamMap[t] || 0;
+        let note = '';
+        if (t === 'PPSU GROUP') note = ' <span class="text-[10px] text-slate-400 font-normal">(Termasuk Piket)</span>';
+        if (t === 'TIM JALUR') note = ' <span class="text-[10px] text-slate-400 font-normal">(Termasuk Piket)</span>';
+        return `
+          <div class="flex items-center justify-between text-xs font-bold bg-slate-50 px-3 py-2.5 rounded-xl border border-slate-200">
+            <span>${t}${note}</span>
+            <span class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-bold">${count} data</span>
+          </div>
+        `;
+      }).join('');
 
       document.getElementById('koordinatorGrid').innerHTML = MASTER_KOORDINATOR.map(n => `<div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-extrabold text-indigo-950">${n}</div>`).join('');
       document.getElementById('karyawanGrid').innerHTML = MASTER_KARYAWAN.map((n, i) => `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800"><span class="text-slate-400 mr-1.5">${i + 1}.</span>${n}</div>`).join('');
@@ -891,7 +921,7 @@
             <td class="px-3 py-2.5 text-xs text-slate-500">${r.tanggal}</td>
             <td class="px-3 py-2.5 text-xs font-semibold">
               <span class="text-blue-700 block">${ev.rule.label}</span>
-              <span class="text-[10px] text-slate-400">Jam: ${ev.rule.start} - ${ev.rule.end}</span>
+              <span class="text-[10px] text-slate-400">Tim: ${ev.rule.category}</span>
             </td>
             <td class="px-3 py-2.5 text-xs font-medium">${r.masuk || '-'}</td>
             <td class="px-3 py-2.5 text-xs font-medium">${r.pulang || '-'}</td>
@@ -967,8 +997,8 @@
 
       state.rows.forEach(r => {
         const rule = getShiftRule(r.tim, r.tanggal);
-        const okQ = !queryFilter || r.nama.toLowerCase().includes(queryFilter) || rule.key.toLowerCase().includes(queryFilter);
-        const okT = timFilter === 'ALL' || rule.key === timFilter;
+        const okQ = !queryFilter || r.nama.toLowerCase().includes(queryFilter) || rule.category.toLowerCase().includes(queryFilter);
+        const okT = timFilter === 'ALL' || rule.category === timFilter;
         if (!okQ || !okT) return;
 
         const key = r.tanggal || 'Tanpa Tanggal';
@@ -1116,7 +1146,7 @@
         `*LAPORAN HARIAN ABSENSI PPSU KLENDER*\n` +
         `Hari/Tanggal: ${target.tanggal}\n` +
         `Total PPSU: ${MASTER_KARYAWAN.length} (+5 Koordinator)\n\n` +
-        `⚡ *RANGKUMAN ABSENSI (21 SHIFT - 0 TOLERANSI)*:\n` +
+        `⚡ *RANGKUMAN ABSENSI (9 TIM - 0 TOLERANSI)*:\n` +
         `- Hadir: ${target.hadir} Orang\n` +
         `- Terlambat: ${target.telat} Orang\n` +
         `- Kosong (Lupa Pulang): ${target.kosong} Orang\n` +
@@ -1142,7 +1172,8 @@
         return {
           Nama: r.nama,
           Tanggal: r.tanggal,
-          'Tim / Shift': ev.rule.label,
+          'Tim Utama': ev.rule.category,
+          'Shift / Jadwal': ev.rule.label,
           Masuk: r.masuk,
           Pulang: r.pulang,
           Status: r.status,
@@ -1235,7 +1266,6 @@
       });
     }
 
-    // Registrasi Service Worker PWA dengan pengecekan update
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js')
