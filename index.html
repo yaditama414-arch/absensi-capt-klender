@@ -295,8 +295,19 @@
         </section>
 
         <!-- TAB: PERMINTAAN PERUBAHAN -->
-        <section id="tab-permintaan" class="tab-panel hidden space-y-3">
-          <div id="approvalsList" class="space-y-2.5"></div>
+        <section id="tab-permintaan" class="tab-panel hidden space-y-4">
+          <div class="space-y-2.5">
+            <h3 class="text-sm font-extrabold text-cap-dark">Antrean Persetujuan</h3>
+            <div id="approvalsList" class="space-y-2.5"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-cap-dark">Audit Log / Riwayat ACC & Perubahan</h3>
+              <span id="auditLogCount" class="text-xs font-bold text-slate-500">0 catatan</span>
+            </div>
+            <div id="auditLogList" class="space-y-2 text-xs"></div>
+          </div>
         </section>
 
         <!-- TAB: CAPT AI & LAPORAN -->
@@ -356,6 +367,11 @@
             <div class="flex flex-wrap gap-2">
               <button type="button" onclick="loadSampleData()" class="px-4 py-2.5 rounded-xl bg-cap-dark text-white text-xs font-bold">🧪 Muat Data Contoh</button>
               <button type="button" onclick="exportRekapExcel()" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">📥 Export Multi-Sheet .xlsx</button>
+              <button type="button" onclick="downloadBackupJson()" class="px-4 py-2.5 rounded-xl bg-slate-800 text-white text-xs font-bold">💾 Backup JSON</button>
+              <label class="px-4 py-2.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold cursor-pointer hover:bg-amber-400">
+                ♻️ Restore JSON
+                <input id="restoreJsonInput" type="file" accept=".json,application/json" class="hidden" />
+              </label>
             </div>
           </div>
 
@@ -412,8 +428,8 @@
 
   <script>
     const MAX_PPSU_KLENDER = 104;
-    const STORAGE_KEY = 'absensi_cap_klender_v4';
-    const AI_MEMORY_KEY = 'absensi_cap_ai_memory_v4';
+    const STORAGE_KEY = 'absensi_cap_klender_v5';
+    const AI_MEMORY_KEY = 'absensi_cap_ai_memory_v5';
     const DRIVE_KEY = 'absensi_cap_drive_url_v1';
 
     const SHIFT_RULES = {
@@ -491,6 +507,7 @@
       role: 'ADMIN',
       rows: [],
       approvals: [],
+      auditLogs: [],
       activeTab: 'beranda',
       statusFilter: 'ALL',
       selectedTeamBreakdown: null,
@@ -516,9 +533,28 @@
       window.__tt = setTimeout(() => el.classList.add('hidden'), 3000);
     }
 
+    function appendAuditLog({ action, nama, tanggal, fromStatus, toStatus, actor, reason }) {
+      state.auditLogs.unshift({
+        id: Date.now() + Math.random(),
+        ts: new Date().toLocaleString('id-ID'),
+        action,
+        nama,
+        tanggal: tanggal || '-',
+        fromStatus: fromStatus || '-',
+        toStatus: toStatus || '-',
+        actor: actor || (state.role === 'ADMIN' ? 'Yoga Aditama (Admin)' : 'Muhamad Reza Syarif (Asisten)'),
+        reason: reason || ''
+      });
+      state.auditLogs = state.auditLogs.slice(0, 100);
+    }
+
     function saveState() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ rows: state.rows, approvals: state.approvals }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          rows: state.rows,
+          approvals: state.approvals,
+          auditLogs: state.auditLogs
+        }));
         localStorage.setItem(AI_MEMORY_KEY, JSON.stringify(state.aiMemory));
       } catch (e) {}
     }
@@ -535,10 +571,68 @@
           const parsed = JSON.parse(raw);
           state.rows = (parsed.rows || []).filter(r => ALLOWED_SET.has(String(r.nama || '').toUpperCase()));
           state.approvals = parsed.approvals || [];
+          state.auditLogs = parsed.auditLogs || [];
           return true;
         }
       } catch (e) {}
       return false;
+    }
+
+    function downloadBackupJson() {
+      const payload = {
+        app: 'ABSENSI_CAPT_KLENDER',
+        version: 'v5',
+        exportedAt: new Date().toISOString(),
+        rows: state.rows,
+        approvals: state.approvals,
+        auditLogs: state.auditLogs,
+        aiMemory: state.aiMemory
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `backup_absensi_capt_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON berhasil diunduh!', '💾');
+    }
+
+    function handleRestoreJson(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(String(ev.target.result || ''));
+          if (!Array.isArray(parsed.rows)) throw new Error('Format JSON tidak valid.');
+          state.rows = parsed.rows.filter(r => ALLOWED_SET.has(String(r.nama || '').toUpperCase()));
+          state.approvals = Array.isArray(parsed.approvals) ? parsed.approvals : [];
+          state.auditLogs = Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [];
+          if (parsed.aiMemory && typeof parsed.aiMemory === 'object') {
+            state.aiMemory = { ...state.aiMemory, ...parsed.aiMemory };
+          }
+          appendAuditLog({
+            action: 'RESTORE_JSON',
+            nama: `${state.rows.length} baris`,
+            tanggal: new Date().toISOString().slice(0, 10),
+            fromStatus: 'LOKAL',
+            toStatus: 'RESTORED',
+            reason: `File: ${file.name}`
+          });
+          saveState();
+          populateFilters();
+          renderAll();
+          showToast(`Restore JSON berhasil (${state.rows.length} baris)!`, '♻️');
+        } catch (err) {
+          showToast(`Gagal restore JSON: ${err.message}`, '❌', true);
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsText(file);
     }
 
     function parseMinutes(hhmm) {
@@ -864,6 +958,15 @@
             missingPpsuCount: val.missingPpsu.length, missingKoorCount: val.missingKoor.length
           };
 
+          appendAuditLog({
+            action: 'UPLOAD_X105',
+            nama: file.name,
+            tanggal: sampleDate,
+            fromStatus: '-',
+            toStatus: `${mapped.length} baris`,
+            reason: `Diabaikan: ${skippedUnknown}, Duplikat: ${val.duplicates.length}`
+          });
+
           trainFromHistory(false);
           saveState();
           populateFilters();
@@ -1146,6 +1249,27 @@
         `).join('')
         : '<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500">Belum ada permintaan perubahan.</div>';
 
+      const auditEl = document.getElementById('auditLogList');
+      const auditCountEl = document.getElementById('auditLogCount');
+      if (auditCountEl) auditCountEl.textContent = `${state.auditLogs.length} catatan`;
+      if (auditEl) {
+        auditEl.innerHTML = state.auditLogs.length
+          ? state.auditLogs.slice(0, 30).map(l => `
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="font-extrabold text-cap-dark">${l.action}</span> • <b>${l.nama}</b> (${l.tanggal})
+                <span class="text-slate-600"> — ${l.fromStatus} → <b>${l.toStatus}</b></span>
+                ${l.reason ? `<div class="text-slate-500 mt-0.5">Catatan: ${l.reason}</div>` : ''}
+              </div>
+              <div class="text-[11px] text-slate-500 text-right">
+                <div class="font-semibold text-slate-700">${l.actor}</div>
+                <div>${l.ts}</div>
+              </div>
+            </div>
+          `).join('')
+          : '<p class="text-slate-400">Belum ada riwayat perubahan.</p>';
+      }
+
       renderAiInsights();
       renderDailySummaries();
       buildWAreport(false);
@@ -1247,30 +1371,58 @@
           id: Date.now(), rowId: row.id, nama: row.nama, tanggal: row.tanggal,
           fromStatus: row.status, requestedBy: 'Muhamad Reza Syarif', newStatus, reason, status: 'PENDING'
         });
+        appendAuditLog({
+          action: 'AJUKAN_EDIT',
+          nama: row.nama,
+          tanggal: row.tanggal,
+          fromStatus: row.status,
+          toStatus: newStatus,
+          actor: 'Muhamad Reza Syarif (Asisten)',
+          reason
+        });
         saveState(); renderAll(); closeEditModal();
         showToast('Pengajuan edit dikirim ke Admin (Yoga).', '📝');
         return;
       }
 
       recordCorrection(row.nama, row.status, newStatus);
+      appendAuditLog({
+        action: 'EDIT_ADMIN',
+        nama: row.nama,
+        tanggal: row.tanggal,
+        fromStatus: row.status,
+        toStatus: newStatus,
+        actor: 'Yoga Aditama (Admin)',
+        reason
+      });
       row.status = newStatus;
       row.catatan = reason;
       saveState(); renderAll(); closeEditModal();
-      showToast('Status absensi diperbarui & dipelajari AI!', '✅');
+      showToast('Status absensi diperbarui & dicatat di Audit Log!', '✅');
     }
 
     function decideApproval(id, decision) {
       const app = state.approvals.find(a => a.id === id);
       if (!app) return;
       app.status = decision;
+      let oldStatus = app.fromStatus;
       if (decision === 'APPROVED') {
         const row = state.rows.find(r => r.id === app.rowId);
-        const oldStatus = row ? row.status : app.fromStatus;
+        oldStatus = row ? row.status : app.fromStatus;
         recordCorrection(app.nama, oldStatus, app.newStatus);
         if (row) { row.status = app.newStatus; row.catatan = app.reason || row.catatan; }
       }
+      appendAuditLog({
+        action: decision === 'APPROVED' ? 'ACC_ADMIN' : 'TOLAK_ADMIN',
+        nama: app.nama,
+        tanggal: app.tanggal,
+        fromStatus: oldStatus,
+        toStatus: app.newStatus,
+        actor: 'Yoga Aditama (Admin)',
+        reason: app.reason || `Pengajuan dari ${app.requestedBy}`
+      });
       saveState(); renderAll();
-      showToast(decision === 'APPROVED' ? 'Pengajuan di-ACC & dipelajari AI!' : 'Pengajuan ditolak.', decision === 'APPROVED' ? '✅' : '🛑');
+      showToast(decision === 'APPROVED' ? 'Pengajuan di-ACC & dicatat di Audit Log!' : 'Pengajuan ditolak.', decision === 'APPROVED' ? '✅' : '🛑');
     }
 
     function buildWAreport(notify = false) {
@@ -1405,8 +1557,12 @@
       const url = localStorage.getItem(DRIVE_KEY) || document.getElementById('driveWebhookUrl').value.trim();
       if (!url) { showToast('Isi URL Apps Script dulu.', '⚠️', true); return; }
       try {
-        await fetch(url, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ rows: state.rows, approvals: state.approvals, aiMemory: state.aiMemory }) });
-        showToast('Data & memori AI dikirim ke Google Drive!', '☁️');
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          body: JSON.stringify({ rows: state.rows, approvals: state.approvals, auditLogs: state.auditLogs, aiMemory: state.aiMemory })
+        });
+        showToast('Data, audit log & memori AI dikirim ke Google Drive!', '☁️');
       } catch (e) { showToast('Gagal sinkron ke Drive.', '❌', true); }
     }
 
@@ -1420,6 +1576,7 @@
         if (Array.isArray(data.rows)) {
           state.rows = data.rows.filter(r => ALLOWED_SET.has(String(r.nama || '').toUpperCase()));
           state.approvals = data.approvals || [];
+          state.auditLogs = Array.isArray(data.auditLogs) ? data.auditLogs : state.auditLogs;
           if (data.aiMemory && typeof data.aiMemory === 'object') state.aiMemory = { ...state.aiMemory, ...data.aiMemory };
           saveState(); populateFilters(); renderAll();
           showToast('Data dimuat dari Google Drive!', '⬇️');
@@ -1488,6 +1645,7 @@
     }
 
     document.getElementById('fileInput').addEventListener('change', handleFileUpload);
+    document.getElementById('restoreJsonInput').addEventListener('change', handleRestoreJson);
     ['searchInput', 'shiftFilter', 'dateFilter'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.addEventListener('input', renderAll);
